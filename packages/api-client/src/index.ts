@@ -10,6 +10,7 @@ export type SetIntentResponse = Schema["SetIntentResponse"];
 export type CreateSetGenerationJobRequest = Schema["CreateSetGenerationJobRequest"];
 export type SetGenerationJob = Schema["SetGenerationJobResponse"];
 export type SetVersion = Schema["SetVersionResponse"];
+export type SetAlternative = Schema["SetAlternativeResponse"];
 export type SetRequirements = Schema["SetRequirementsRequest"];
 export type TrackWrite = Schema["CreateTrackRequest"];
 type GeneratedTrackQuery = NonNullable<
@@ -201,6 +202,11 @@ export function createMixPilotApi(options: {
       ),
     set: (id: string, signal?: AbortSignal) =>
       read(client.GET("/api/v1/sets/{id}", { params: path(id), signal })),
+    setAlternatives: (id: string, position: number, limit?: number, signal?: AbortSignal) =>
+      read(client.GET("/api/v1/sets/{id}/positions/{position}/alternatives", {
+        params: { path: { id, position }, query: limit == null ? undefined : { limit } },
+        signal,
+      })),
     generateSet: (body: Schema["GenerateSetRequest"]) =>
       read(client.POST("/api/v1/sets/generate", { body })),
     interpretSetIntent: (body: SetIntentRequest, signal?: AbortSignal) =>

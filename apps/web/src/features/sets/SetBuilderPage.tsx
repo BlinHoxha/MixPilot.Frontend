@@ -17,6 +17,7 @@ import { PromptPreview } from "./PromptPreview";
 import { useCapabilities } from "./useCapabilities";
 import { useGenerationJob } from "./useGenerationJob";
 import { ApprovalControls } from "./ApprovalControls";
+import { AlternativesPanel } from "./AlternativesPanel";
 import { Artwork, Empty, Failure, Field, Loading } from "../../components/ui";
 type SetTrack = components["schemas"]["SetTrackResponse"];
 type Requirements = components["schemas"]["SetRequirementsRequest"];
@@ -327,6 +328,9 @@ function SetEditor({
   const [active, setActive] = useState(0);
   const [history, setHistory] = useState<number>();
   const [search, setSearch] = useState("");
+  const [suggesting, setSuggesting] = useState<{ index: number; tracks: SetTrack[] }>();
+  const capabilities = useCapabilities();
+  const alternativesEnabled = !!capabilities.data?.enabledFeatures?.includes("setAlternatives");
   const versions = useQuery({
     queryKey: [identity, "versions", value.id],
     queryFn: ({ signal }) => api.versions(value.id!, signal),
@@ -377,6 +381,9 @@ function SetEditor({
   const busy = save.isPending || regenerate.isPending;
   const displayed = history != null ? (historical.data?.tracks ?? []) : tracks;
   const selected = displayed[active] ?? displayed[0];
+  const suggestionsHint = history != null ? "View the latest version to get suggestions"
+    : changed ? "Save or discard changes to get suggestions"
+    : busy ? "Wait for the set to finish saving or regenerating" : "";
   const move = (index: number, step: number) =>
     setTracks((previous) => {
       const next = [...previous];
@@ -416,6 +423,7 @@ function SetEditor({
             onChange={(e) => {
               setHistory(e.target.value ? Number(e.target.value) : undefined);
               setActive(0);
+              setSuggesting(undefined);
             }}
           >
             <option value="">Latest version</option>
@@ -483,7 +491,7 @@ function SetEditor({
             {changed && (
               <button
                 disabled={busy}
-                onClick={() => setTracks(value.tracks ?? [])}
+                onClick={() => { setTracks(value.tracks ?? []); setSuggesting(undefined); }}
               >
                 Discard changes
               </button>
@@ -517,7 +525,7 @@ function SetEditor({
                     <td>
                       <button
                         className="track-link"
-                        onClick={() => setActive(i)}
+                        onClick={() => { setActive(i); setSuggesting(undefined); }}
                       >
                         <Artwork title={t.title} />
                         <span>
@@ -540,6 +548,12 @@ function SetEditor({
                     </td>
                     <td>
                       <div className="row-actions">
+                        {alternativesEnabled && <button
+                          aria-label={`Suggest alternatives for ${t.title}`}
+                          title={suggestionsHint || (t.isLocked ? "Unlock this track to get suggestions" : "Suggest alternatives")}
+                          disabled={!!suggestionsHint || !!t.isLocked}
+                          onClick={() => { setActive(i); setSuggesting({ index: i, tracks }); }}
+                        ><Sparkles size={14} /></button>}
                         {history == null && (
                           <>
                             <button
@@ -646,6 +660,28 @@ function SetEditor({
       </section>
       <aside className="track-panel">
         <p className="eyebrow">IN THE SPOTLIGHT</p>
+        {alternativesEnabled && !suggestionsHint && suggesting?.tracks === tracks
+          && suggesting.index === active && selected && !selected.isLocked && <AlternativesPanel
+            id={value.id!} revision={value.revision} version={value.version}
+            position={selected.position ?? active + 1} currentTrackId={selected.trackId}
+            close={() => setSuggesting(undefined)}
+            useTrack={(suggestion) => {
+              setTracks((previous) => previous.map((track, index) => index === active ? {
+                position: track.position,
+                trackId: suggestion.trackId,
+                title: suggestion.title,
+                artist: suggestion.artist,
+                version: suggestion.version,
+                durationSeconds: suggestion.durationSeconds,
+                bpm: suggestion.bpm,
+                musicalKey: suggestion.musicalKey,
+                energy: suggestion.energy,
+                isLocked: false,
+                reasons: [],
+              } : track));
+              setSuggesting(undefined);
+            }}
+          />}
         {selected ? (
           <>
             <Artwork large title={selected.title} />

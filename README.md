@@ -27,6 +27,7 @@ With Node 22.12+ and pnpm 10.32.1 already installed, use `pnpm install --frozen-
 - Playlists: create an ordered collection from selected library tracks, then rename it, reorder or remove tracks, and delete it from the playlist detail page.
 - Set builder: structured constraints, capability-gated prompt preview, durable generation jobs with progress and cancellation, saved plans, add/remove/reorder tracks, lock/unlock, save revisions, approve versions, regenerate unlocked tracks, view history, and BPM/key/energy metadata charts.
 - Dashboard: recent set-generation jobs with status and result links.
+- Set alternatives, when advertised by the API: suggest ranked replacements for an unlocked track in the latest saved version, inspect scores and reasons, then choose a track and Save changes. Save or discard local edits before requesting suggestions.
 - Set explanations through MixPilot's existing Framework-backed endpoint, when advertised by capabilities.
 - Shared generated OpenAPI operations, envelope handling, ProblemDetails including validation fields and trace IDs, cancellation, request timeouts, no automatic mutation retries, and expected-revision writes.
 - Web OIDC code + PKCE integration shell, memory-only access tokens, identity-scoped query caches and cache clearing on session end.

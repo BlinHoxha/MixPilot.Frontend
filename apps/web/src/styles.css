@@ -659,6 +659,41 @@ dialog .large {
   color: var(--muted);
   line-height: 1.8;
 }
+.alternatives {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.alternative-list {
+  list-style: none;
+  padding: 0;
+}
+.alternative-list > li {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 12px;
+  margin-top: 12px;
+}
+.alternative-list h4 {
+  margin: 0 0 8px;
+}
+.alternative-score {
+  color: #c7a1ff;
+  font-weight: 700;
+}
+.alternative-components {
+  margin: 10px 0;
+}
+.alternative-components > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 6px 0;
+}
+.alternative-components dd {
+  margin: 0;
+}
 .tabs {
   display: flex;
   gap: 5px;

@@ -207,6 +207,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sets/{id}/positions/{position}/alternatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Sets_Alternatives"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sets/{id}/versions": {
         parameters: {
             query?: never;
@@ -601,6 +617,46 @@ export interface components {
         SetIntentResponseCommonResult: {
             succeeded?: boolean;
             data?: components["schemas"]["SetIntentResponse"];
+            error?: string | null;
+        };
+        SetAlternativeResponse: {
+            /** Format: uuid */
+            trackId?: string;
+            artist?: string;
+            title?: string;
+            version?: string;
+            /** Format: int32 */
+            durationSeconds?: number;
+            /** Format: double */
+            bpm?: number | null;
+            musicalKey?: string | null;
+            /** Format: int32 */
+            energy?: number | null;
+            genre?: string | null;
+            /** Format: double */
+            score?: number;
+            /** Format: double */
+            transition?: number;
+            /** Format: double */
+            energyFit?: number;
+            /** Format: double */
+            durationFit?: number;
+            reasons?: string[];
+        };
+        SetAlternativesResponse: {
+            /** Format: uuid */
+            setId?: string;
+            /** Format: int32 */
+            version?: number;
+            /** Format: int32 */
+            position?: number;
+            /** Format: uuid */
+            currentTrackId?: string;
+            items?: components["schemas"]["SetAlternativeResponse"][];
+        };
+        SetAlternativesResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["SetAlternativesResponse"];
             error?: string | null;
         };
         SetRequirementsRequest: {
@@ -2234,6 +2290,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Sets_Alternatives: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+                position: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetAlternativesResponseCommonResult"];
                 };
             };
             /** @description Request validation failed */

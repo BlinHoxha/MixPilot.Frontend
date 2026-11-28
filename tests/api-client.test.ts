@@ -13,6 +13,35 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 describe("shared API transport", () => {
+  it("reads position alternatives with an optional limit and unwraps their items", async () => {
+    const item = { trackId: "replacement-1", title: "New horizon", score: 0.923 };
+    const transport = vi.fn<typeof fetch>(async (input) => {
+      const request = input as Request;
+      expect(request.method).toBe("GET");
+      const url = new URL(request.url);
+      expect(url.pathname).toBe("/api/v1/sets/set-1/positions/2/alternatives");
+      return json({ succeeded: true, data: { setId: "set-1", position: 2, items: [item] } });
+    });
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport });
+    expect((await api.setAlternatives("set-1", 2)).items).toEqual([item]);
+    expect(new URL((transport.mock.calls[0]![0] as Request).url).search).toBe("");
+    expect((await api.setAlternatives("set-1", 2, 10)).items).toEqual([item]);
+    expect(new URL((transport.mock.calls[1]![0] as Request).url).search).toBe("?limit=10");
+  });
+  it("cancels an alternatives request through the caller signal", async () => {
+    const controller = new AbortController();
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: async (input) =>
+      new Promise((_resolve, reject) => {
+        const signal = (input as Request).signal;
+        const abort = () => reject(new DOMException("Cancelled", "AbortError"));
+        signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) abort();
+      }),
+    });
+    const pending = api.setAlternatives("set-1", 2, undefined, controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
   it("gives reload guidance only for revision conflicts", () => {
     expect(errorMessage(new ApiError(409, "Changed.", "revision_conflict")))
       .toBe("Changed. Reload the latest data before trying again.");

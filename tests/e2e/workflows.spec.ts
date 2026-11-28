@@ -155,6 +155,171 @@ async function mockApi(page: Page) {
   });
 }
 test.beforeEach(async ({ page }) => mockApi(page));
+
+const alternativesSetId = "33333333-3333-4333-8333-333333333333";
+const replacement = {
+  ...track, id: "66666666-6666-4666-8666-666666666666", title: "New horizon", artist: "Test Artist",
+  bpm: 124, musicalKey: "10A", energy: 7,
+};
+const alternativeItem = {
+  trackId: replacement.id, artist: replacement.artist, title: replacement.title, version: "",
+  durationSeconds: replacement.durationSeconds, bpm: replacement.bpm,
+  musicalKey: replacement.musicalKey, energy: replacement.energy,
+  score: 0.923, transition: 0.9, energyFit: 0.95, durationFit: 1,
+  reasons: ["Compatible with neighbouring keys.", "Fits the requested energy curve."],
+};
+async function mockAlternatives(page: Page, locked = false) {
+  const library = [track, second, replacement];
+  const setTrack = (id: string, i: number, isLocked: boolean) => ({
+    ...library.find((item) => item.id === id)!, trackId: id, position: i + 1,
+    isLocked, compatibility: 0.9, reasons: ["Fits the requested BPM range."],
+  });
+  let saved = {
+    id: alternativesSetId, name: "Evening flow", revision: 1, version: 1,
+    requirements: { durationSeconds: 3600, territory: "HU", minBpm: 120, maxBpm: 126,
+      energyCurve: "gradualBuild", mode: "planning", excludedTrackIds: [] },
+    tracks: [setTrack(track.id, 0, locked), setTrack(second.id, 1, false)],
+  };
+  const state = { requests: [] as number[], writes: [] as {
+    expectedRevision: number; orderedTrackIds: string[]; lockedTrackIds: string[];
+  }[] };
+  await page.route("**/api/v1/capabilities", (route) => route.fulfill({ json: {
+    succeeded: true, data: { enabledFeatures: ["personalLibrary", "setAlternatives"] },
+  } }));
+  await page.route(`**/api/v1/sets/${alternativesSetId}**`, (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const ok = (data: unknown) => route.fulfill({ json: { succeeded: true, data } });
+    if (url.pathname.endsWith("/alternatives")) {
+      expect(request.method()).toBe("GET");
+      expect(url.searchParams.get("limit")).toBe("10");
+      const position = Number(url.pathname.split("/").at(-2));
+      state.requests.push(position);
+      return ok({ setId: saved.id, version: saved.version, position,
+        currentTrackId: saved.tracks[position - 1]!.trackId, items: [alternativeItem] });
+    }
+    if (url.pathname.endsWith("/versions")) return ok([{ version: 1 }]);
+    if (url.pathname.endsWith("/versions/1")) return ok({ ...saved, version: 1 });
+    if (url.pathname.endsWith("/tracks") && request.method() === "PUT") {
+      const body = request.postDataJSON();
+      state.writes.push(body);
+      expect(body.expectedRevision).toBe(saved.revision);
+      saved = { ...saved, version: saved.version + 1, revision: saved.revision + 1,
+        tracks: body.orderedTrackIds.map((id: string, i: number) => setTrack(id, i, body.lockedTrackIds.includes(id))),
+      };
+      return ok(saved);
+    }
+    return ok(saved);
+  });
+  return state;
+}
+
+test("suggestions show scores and replace only the chosen position through Save changes", async ({ page }) => {
+  const state = await mockAlternatives(page, true);
+  await page.goto(`/builder/${alternativesSetId}`);
+  await page.getByRole("button", { name: "Suggest alternatives for Midnight Call", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Suggested alternatives" });
+  await expect(panel.getByText("Test Artist — New horizon")).toBeVisible();
+  await expect(panel).toContainText("Position 2");
+  await expect(panel).toContainText("124 BPM · Key 10A · Energy 7");
+  await expect(panel).toContainText("Overall score: 92%");
+  await expect(panel.locator(".alternative-components")).toHaveText(/Transition90%Energy fit95%Duration fit100%/);
+  await expect(panel).toContainText("Compatible with neighbouring keys.");
+  await expect(panel).toContainText("Fits the requested energy curve.");
+  expect(state.requests).toEqual([2]);
+  expect(state.writes).toEqual([]);
+  await panel.getByRole("button", { name: "Use this track" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.getByText(/Unsaved changes/)).toBeVisible();
+  await expect(page.getByRole("table")).toContainText("New horizon");
+  await expect(page.getByRole("table")).not.toContainText("Midnight Call");
+  expect(state.writes).toEqual([]);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  expect(state.writes).toEqual([{
+    expectedRevision: 1, orderedTrackIds: [track.id, replacement.id], lockedTrackIds: [track.id],
+  }]);
+  await expect(page.getByText(/Version 2/).first()).toBeVisible();
+});
+
+test("suggestions require an unlocked track, saved edits and the latest version", async ({ page }) => {
+  const state = await mockAlternatives(page, true);
+  await page.goto(`/builder/${alternativesSetId}`);
+  const locked = page.getByRole("button", { name: "Suggest alternatives for Lost in Motion", exact: true });
+  const unlocked = page.getByRole("button", { name: "Suggest alternatives for Midnight Call", exact: true });
+  await expect(locked).toBeDisabled();
+  await expect(locked).toHaveAttribute("title", "Unlock this track to get suggestions");
+  await expect(unlocked).toBeEnabled();
+  await page.getByRole("button", { name: "Move Midnight Call up" }).click();
+  await expect(unlocked).toBeDisabled();
+  await expect(unlocked).toHaveAttribute("title", "Save or discard changes to get suggestions");
+  await page.getByRole("button", { name: "Discard changes" }).click();
+  await expect(unlocked).toBeEnabled();
+  await page.getByLabel("Set version", { exact: true }).selectOption("1");
+  await expect(unlocked).toBeDisabled();
+  await expect(unlocked).toHaveAttribute("title", "View the latest version to get suggestions");
+  await page.getByLabel("Set version", { exact: true }).selectOption("");
+  await expect(unlocked).toBeEnabled();
+  expect(state.requests).toEqual([]);
+});
+
+test("suggestions are absent without the capability", async ({ page }) => {
+  await page.goto(`/builder/${alternativesSetId}`);
+  await expect(page.getByRole("table")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Suggest alternatives for/ })).toHaveCount(0);
+});
+
+test("suggestions show loading and an empty library result", async ({ page }) => {
+  await mockAlternatives(page);
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => { release = resolve; });
+  await page.route("**/positions/*/alternatives?*", async (route) => {
+    await pending;
+    return route.fulfill({ json: { succeeded: true, data: {
+      setId: alternativesSetId, version: 1, position: 1, currentTrackId: track.id, items: [],
+    } } });
+  });
+  await page.goto(`/builder/${alternativesSetId}`);
+  await page.getByRole("button", { name: "Suggest alternatives for Lost in Motion", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Suggested alternatives" });
+  try { await expect(panel.getByRole("status")).toBeVisible(); } finally { release(); }
+  await expect(panel).toContainText("No eligible alternatives in your library for this position.");
+  await expect(panel.getByRole("button", { name: "Use this track" })).toHaveCount(0);
+});
+
+test("suggestion errors offer a retry and refuse a stale saved version", async ({ page }) => {
+  await mockAlternatives(page);
+  let attempts = 0;
+  await page.route("**/positions/*/alternatives?*", (route) => {
+    attempts++;
+    if (attempts === 1) return route.fulfill({ status: 422, json: {
+      code: "position_locked", detail: "Unlock the position to get replacement suggestions.",
+    } });
+    return route.fulfill({ json: { succeeded: true, data: {
+      setId: alternativesSetId, version: 2, position: 1, currentTrackId: track.id, items: [alternativeItem],
+    } } });
+  });
+  await page.goto(`/builder/${alternativesSetId}`);
+  await page.getByRole("button", { name: "Suggest alternatives for Lost in Motion", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Suggested alternatives" });
+  await expect(panel.getByRole("alert")).toContainText("Unlock the position");
+  await panel.getByRole("button", { name: "Retry" }).click();
+  await expect(panel.getByRole("alert")).toContainText("The saved set has changed");
+  await expect(panel.getByRole("button", { name: "Use this track" })).toHaveCount(0);
+  expect(attempts).toBe(2);
+});
+
+test("editing a set closes suggestions and discarding edits does not reopen them", async ({ page }) => {
+  await mockAlternatives(page);
+  await page.goto(`/builder/${alternativesSetId}`);
+  await page.getByRole("button", { name: "Suggest alternatives for Lost in Motion", exact: true }).click();
+  const panel = page.getByRole("region", { name: "Suggested alternatives" });
+  await expect(panel.getByRole("button", { name: "Use this track" })).toBeVisible();
+  await page.getByRole("button", { name: "Move Lost in Motion down" }).click();
+  await expect(panel).toHaveCount(0);
+  await page.getByRole("button", { name: "Discard changes" }).click();
+  await expect(panel).toHaveCount(0);
+});
 test("library search, detail, metadata creation and collection selection", async ({
   page,
 }) => {
