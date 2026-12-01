@@ -38,12 +38,13 @@ export function LibraryPage() {
     "create" | "import" | "collection" | "edit"
   >();
   useEffect(() => {
+    if (search === debounced) return;
     const timer = setTimeout(() => {
       setDebounced(search);
       setPage(1);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, debounced]);
   const tracks = useQuery({
     queryKey: [identity, "tracks", page, debounced, genre, subgenre, tag, sort],
     queryFn: ({ signal }) =>
