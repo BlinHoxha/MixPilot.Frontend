@@ -319,6 +319,28 @@ main#main {
 .inline-label input {
   max-width: 150px;
 }
+.library-toolbar {
+  flex-wrap: wrap;
+}
+.library-toolbar .search {
+  flex: 1 1 100%;
+}
+.library-toolbar > input {
+  width: 150px;
+}
+.track-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.tag-chip {
+  border-color: #56406f;
+  background: #30243f;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
 .search input {
   border: 0;
   background: transparent;

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { ApiError } from "@mixpilot/api-client";
 import type { Track, TrackQuery } from "@mixpilot/api-client";
-import { duration, trackInput } from "@mixpilot/shared";
+import { duration, parseTags, trackInput } from "@mixpilot/shared";
 import { useSession } from "../../core/session";
 import {
   Artwork,
@@ -29,6 +29,8 @@ export function LibraryPage() {
   const [debounced, setDebounced] = useState("");
   const [page, setPage] = useState(1);
   const [genre, setGenre] = useState("");
+  const [subgenre, setSubgenre] = useState("");
+  const [tag, setTag] = useState("");
   const [sort, setSort] = useState<TrackQuery["sortBy"]>("createdAt");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [detail, setDetail] = useState<string>();
@@ -43,7 +45,7 @@ export function LibraryPage() {
     return () => clearTimeout(timer);
   }, [search]);
   const tracks = useQuery({
-    queryKey: [identity, "tracks", page, debounced, genre, sort],
+    queryKey: [identity, "tracks", page, debounced, genre, subgenre, tag, sort],
     queryFn: ({ signal }) =>
       api.tracks(
         {
@@ -51,8 +53,10 @@ export function LibraryPage() {
           pageSize: 20,
           search: debounced || undefined,
           genre: genre || undefined,
+          subgenre: subgenre || undefined,
+          tag: tag || undefined,
           sortBy: sort,
-          direction: sort === "createdAt" ? "desc" : "asc",
+          direction: sort === "createdAt" || sort === "releaseDate" ? "desc" : "asc",
         },
         signal,
       ),
@@ -97,12 +101,12 @@ export function LibraryPage() {
           </button>
         </div>
       </div>
-      <div className="toolbar">
+      <div className="toolbar library-toolbar">
         <label className="search">
           <Search size={17} />
           <input
             aria-label="Search library"
-            placeholder="Search tracks or artists…"
+            placeholder="Search tracks, artists, albums or labels…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             maxLength={200}
@@ -121,6 +125,26 @@ export function LibraryPage() {
             }}
           />
         </label>
+        <input
+          aria-label="Subgenre filter"
+          placeholder="Exact subgenre"
+          value={subgenre}
+          maxLength={100}
+          onChange={(e) => {
+            setSubgenre(e.target.value);
+            setPage(1);
+          }}
+        />
+        <input
+          aria-label="Tag filter"
+          placeholder="Exact tag"
+          value={tag}
+          maxLength={40}
+          onChange={(e) => {
+            setTag(e.target.value);
+            setPage(1);
+          }}
+        />
         <select
           aria-label="Sort tracks"
           value={sort}
@@ -133,6 +157,7 @@ export function LibraryPage() {
           <option value="title">Title A–Z</option>
           <option value="artist">Artist A–Z</option>
           <option value="bpm">BPM ascending</option>
+          <option value="releaseDate">Release date (newest first)</option>
         </select>
       </div>
       {selected.size > 0 && (
@@ -230,13 +255,13 @@ export function LibraryPage() {
         !tracks.error && (
           <Empty
             title={
-              search || genre
+              search || genre || subgenre || tag
                 ? "No matching tracks"
                 : "Make room for your sound"
             }
           >
-            {search || genre
-              ? "Try a different search or genre."
+            {search || genre || subgenre || tag
+              ? "Try a different search or filter."
               : "Add track metadata or import your library from a CSV file to build your first set."}
           </Empty>
         )
@@ -256,6 +281,11 @@ export function LibraryPage() {
                 <Artwork title={track.data.title} large />
                 <h2>{track.data.title}</h2>
                 <p>{track.data.artist}</p>
+                <p>
+                  {[track.data.album, track.data.label, track.data.releaseDate]
+                    .filter(Boolean)
+                    .join(" · ") || "No album or label recorded."}
+                </p>
                 <div className="stats">
                   <div>
                     <strong>{track.data.bpm ?? "—"}</strong>
@@ -275,10 +305,28 @@ export function LibraryPage() {
                   </div>
                 </div>
                 <p>
-                  {[track.data.genre, track.data.mood]
+                  {[track.data.genre, track.data.subgenre, track.data.mood]
                     .filter(Boolean)
                     .join(" · ") || "No genre or mood recorded."}
                 </p>
+                {!!track.data.tags?.length && (
+                  <div className="track-tags" aria-label="Track tags">
+                    {track.data.tags.map((value) => (
+                      <button
+                        key={value}
+                        className="tag-chip"
+                        aria-label={`Filter by tag ${value}`}
+                        onClick={() => {
+                          setTag(value);
+                          setPage(1);
+                          setDetail(undefined);
+                        }}
+                      >
+                        {value}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <p className="notice">
                   Library metadata · Audio playback and analysis are not
                   available yet.
@@ -376,6 +424,11 @@ function TrackForm({
         mood: text("mood"),
         hasVocals:
           text("hasVocals") === "" ? null : text("hasVocals") === "true",
+        album: text("album"),
+        label: text("label"),
+        releaseDate: text("releaseDate") || undefined,
+        subgenre: text("subgenre"),
+        tags: parseTags(text("tags")),
       });
       if (!parsed.success) {
         setValidation(parsed.error.issues.map((v) => v.message).join(" "));
@@ -387,6 +440,9 @@ function TrackForm({
           ...parsed.data,
           expectedRevision: value.revision!,
           keepDuplicate: false,
+          ...(value.releaseDate && !parsed.data.releaseDate
+            ? { clearReleaseDate: true }
+            : {}),
         });
       else
         await api.createTrack({
@@ -487,6 +543,22 @@ function TrackForm({
               <option value="false">Instrumental</option>
             </select>
           </Field>
+          <Field label="Album">
+            <input name="album" maxLength={200} defaultValue={value?.album} />
+          </Field>
+          <Field label="Label">
+            <input name="label" maxLength={200} defaultValue={value?.label} />
+          </Field>
+          <Field label="Release date">
+            <input name="releaseDate" type="date" min="1900-01-01" defaultValue={value?.releaseDate ?? ""} />
+          </Field>
+          <Field label="Subgenre">
+            <input name="subgenre" maxLength={100} defaultValue={value?.subgenre} />
+          </Field>
+          <Field label="Tags">
+            <input name="tags" defaultValue={value?.tags?.join(", ") ?? ""} aria-describedby="tags-hint" />
+            <small id="tags-hint">Comma-separated, up to 20</small>
+          </Field>
         </div>
         {!value && (
           <label className="checkbox">
@@ -540,7 +612,8 @@ function ImportForm({
       <p>CSV imports register metadata. Audio files are not uploaded.</p>
       <p className="muted">
         Up to 500 rows. Headers: Artist, Title, Version, DurationSeconds, Bpm,
-        MusicalKey, Energy, Genre, Mood, HasVocals.
+        MusicalKey, Energy, Genre, Mood, HasVocals, Album, Label, ReleaseDate,
+        Subgenre, Tags. Dates use yyyy-MM-dd; separate tags with ;.
       </p>
       <form
         onSubmit={(e) => {

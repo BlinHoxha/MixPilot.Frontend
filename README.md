@@ -23,7 +23,7 @@ With Node 22.12+ and pnpm 10.32.1 already installed, use `pnpm install --frozen-
 ## What works in this increment
 
 - Responsive dark workstation based on the supplied template: home, library, set builder, saved sets, playlists and preferences.
-- Library: paginated search, genre filter, sorting, metadata registration/edit/delete, detail view and authorized CSV metadata import. Blank BPM/key/energy values stay unknown.
+- Library: paginated track/artist/album/label search, exact genre/subgenre/tag filters, release-date sorting, metadata registration/edit/delete, detail view and authorized CSV metadata import. Album, label, release date, subgenre and tags are editable; detail tag chips apply the tag filter. Blank BPM/key/energy values stay unknown.
 - Playlists: create an ordered collection from selected library tracks, then rename it, reorder or remove tracks, and delete it from the playlist detail page.
 - Set builder: structured constraints, capability-gated prompt preview, durable generation jobs with progress and cancellation, saved plans, add/remove/reorder tracks, lock/unlock, save revisions, approve versions, regenerate unlocked tracks, view history, and BPM/key/energy metadata charts.
 - Dashboard: recent set-generation jobs with status and result links.

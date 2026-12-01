@@ -13,6 +13,19 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 describe("shared API transport", () => {
+  it("sends exact metadata filters and descending release-date sort using generated query names", async () => {
+    const transport = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL((input as Request).url);
+      expect(url.pathname).toBe("/api/v1/tracks");
+      expect(Object.fromEntries(url.searchParams)).toEqual({
+        Subgenre: "Deep House", Tag: "warm & late", SortBy: "releaseDate", Direction: "desc",
+      });
+      return json({ succeeded: true, data: { items: [], totalCount: 0, totalPages: 0 } });
+    });
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport });
+    await api.tracks({ subgenre: "Deep House", tag: "warm & late", sortBy: "releaseDate", direction: "desc" });
+    expect(transport).toHaveBeenCalledOnce();
+  });
   it("reads position alternatives with an optional limit and unwraps their items", async () => {
     const item = { trackId: "replacement-1", title: "New horizon", score: 0.923 };
     const transport = vi.fn<typeof fetch>(async (input) => {

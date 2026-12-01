@@ -13,6 +13,11 @@ const track = {
   genre: "Deep House",
   mood: "",
   hasVocals: null,
+  album: "Night Drive",
+  label: "After Dark",
+  releaseDate: "2024-03-15" as string | null,
+  subgenre: "Melodic House",
+  tags: ["Warm up", "Late night"],
   source: "myLibrary",
   availability: "registeredMetadata",
   rights: { canReference: true, canStream: false },
@@ -26,6 +31,11 @@ const second = {
   artist: "Solee",
   bpm: 123,
   musicalKey: "9A",
+  album: "",
+  label: "",
+  releaseDate: null,
+  subgenre: "",
+  tags: [],
 };
 async function mockApi(page: Page) {
   let tracks = [track, second];
@@ -85,10 +95,16 @@ async function mockApi(page: Page) {
       return ok({ createdCount: 1, skippedDuplicateCount: 0 });
     if (path === "/api/v1/tracks" && method === "GET") {
       const search = url.searchParams.get("Search")?.toLowerCase() ?? "";
+      const genre = url.searchParams.get("Genre")?.toLowerCase();
+      const subgenre = url.searchParams.get("Subgenre")?.toLowerCase();
+      const tag = url.searchParams.get("Tag")?.toLowerCase();
       return ok(
         paged(
           tracks.filter((t) =>
-            `${t.title} ${t.artist}`.toLowerCase().includes(search),
+            `${t.title} ${t.artist} ${t.album} ${t.label}`.toLowerCase().includes(search) &&
+            (!genre || t.genre.toLowerCase() === genre) &&
+            (!subgenre || t.subgenre.toLowerCase() === subgenre) &&
+            (!tag || t.tags.some((value) => value.toLowerCase() === tag)),
           ),
         ),
       );
@@ -96,6 +112,7 @@ async function mockApi(page: Page) {
     if (path === "/api/v1/tracks" && method === "POST") {
       const added = {
         ...track,
+        album: "", label: "", releaseDate: null, subgenre: "", tags: [],
         ...request.postDataJSON(),
         id: "44444444-4444-4444-8444-444444444444",
       };
@@ -109,7 +126,9 @@ async function mockApi(page: Page) {
         return route.fulfill({ status: 204 });
       }
       if (method === "PUT") {
-        const updated = { ...found, ...request.postDataJSON(), revision: 2 };
+        const body = request.postDataJSON();
+        const updated = { ...found, ...body, revision: found!.revision + 1,
+          releaseDate: body.clearReleaseDate ? null : body.releaseDate ?? found!.releaseDate };
         tracks = tracks.map((t) => (t === found ? updated : t));
         return ok(updated);
       }
@@ -357,6 +376,148 @@ test("library search, detail, metadata creation and collection selection", async
     .click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+for (const withMetadata of [true, false]) {
+  test(`creating a track sends ${withMetadata ? "normalized metadata" : "empty metadata and no date"}`, async ({ page }) => {
+    const writes: Record<string, unknown>[] = [];
+    await page.route("**/api/v1/tracks", async (route) => {
+      if (route.request().method() === "POST") writes.push(route.request().postDataJSON());
+      await route.fallback();
+    });
+    await page.goto("/library");
+    await page.getByRole("button", { name: "Add track", exact: true }).click();
+    const form = page.getByRole("dialog", { name: "Add a track" });
+    await form.getByLabel("Track title", { exact: true }).fill("Metadata test");
+    await form.getByLabel("Artist", { exact: true }).fill("Test Artist");
+    await form.getByLabel("Duration (seconds)").fill("300");
+    await form.getByLabel("I am authorized to register this track").check();
+    await expect(form.getByText("Comma-separated, up to 20")).toBeVisible();
+    if (withMetadata) {
+      await form.getByLabel("Album", { exact: true }).fill("  New Album  ");
+      await form.getByLabel("Label", { exact: true }).fill("New Label");
+      await form.getByLabel("Release date").fill("2024-06-01");
+      await form.getByLabel("Subgenre", { exact: true }).fill("Melodic House");
+      await form.getByLabel("Tags").fill("bad|tag");
+      await form.getByRole("button", { name: "Save track" }).click();
+      await expect(form.getByRole("alert")).toContainText('Tags cannot contain "|".');
+      expect(writes).toHaveLength(0);
+      await form.getByLabel("Tags").fill(" Deep   House, , WARM up, deep house ");
+    }
+    await form.getByRole("button", { name: "Save track" }).click();
+    await expect(form).toHaveCount(0);
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject(withMetadata ? {
+      album: "New Album", label: "New Label", releaseDate: "2024-06-01",
+      subgenre: "Melodic House", tags: ["Deep House", "WARM up"],
+    } : { album: "", label: "", subgenre: "", tags: [] });
+    expect(writes[0]).not.toHaveProperty("clearReleaseDate");
+    if (!withMetadata) expect(writes[0]).not.toHaveProperty("releaseDate");
+  });
+}
+
+test("metadata editing pre-fills, preserves and explicitly clears values, then omits an unchanged empty date", async ({ page }) => {
+  const writes: Record<string, unknown>[] = [];
+  await page.route(`**/api/v1/tracks/${track.id}`, async (route) => {
+    if (route.request().method() === "PUT") writes.push(route.request().postDataJSON());
+    await route.fallback();
+  });
+  await page.goto("/library");
+  await page.getByRole("button", { name: "Lost in Motion KLTR" }).click();
+  await page.getByRole("button", { name: "Edit metadata" }).click();
+  const form = page.getByRole("dialog", { name: "Edit track metadata" });
+  await expect(form.getByLabel("Album", { exact: true })).toHaveValue(track.album);
+  await expect(form.getByLabel("Label", { exact: true })).toHaveValue(track.label);
+  await expect(form.getByLabel("Release date")).toHaveValue(track.releaseDate!);
+  await expect(form.getByLabel("Subgenre", { exact: true })).toHaveValue(track.subgenre);
+  await expect(form.getByLabel("Tags")).toHaveValue("Warm up, Late night");
+  await form.getByRole("button", { name: "Save track" }).click();
+  await expect(form).toHaveCount(0);
+  expect(writes[0]).toMatchObject({ expectedRevision: 1, releaseDate: track.releaseDate,
+    album: track.album, label: track.label, subgenre: track.subgenre, tags: track.tags });
+  expect(writes[0]).not.toHaveProperty("clearReleaseDate");
+  await page.getByRole("button", { name: "Edit metadata" }).click();
+  for (const label of ["Album", "Label", "Release date", "Subgenre"])
+    await form.getByLabel(label, { exact: true }).fill("");
+  await form.getByLabel("Tags").fill("");
+  await form.getByRole("button", { name: "Save track" }).click();
+  await expect(form).toHaveCount(0);
+  expect(writes[1]).toMatchObject({ expectedRevision: 2, album: "", label: "", subgenre: "", tags: [], clearReleaseDate: true });
+  expect(writes[1]).not.toHaveProperty("releaseDate");
+  const detail = page.getByRole("dialog", { name: "Track details" });
+  await expect(detail).toContainText("No album or label recorded.");
+  await expect(detail.getByRole("button", { name: /^Filter by tag/ })).toHaveCount(0);
+  await page.getByRole("button", { name: "Edit metadata" }).click();
+  await expect(form.getByLabel("Release date")).toHaveValue("");
+  await form.getByRole("button", { name: "Save track" }).click();
+  await expect(form).toHaveCount(0);
+  expect(writes).toHaveLength(3);
+  expect(writes[2]).toMatchObject({ expectedRevision: 3, album: "", label: "", subgenre: "", tags: [] });
+  expect(writes[2]).not.toHaveProperty("releaseDate");
+  expect(writes[2]).not.toHaveProperty("clearReleaseDate");
+});
+
+test("metadata details show release information and tag chips apply a filter", async ({ page }) => {
+  await page.goto("/library");
+  await page.getByRole("button", { name: "Lost in Motion KLTR" }).click();
+  const detail = page.getByRole("dialog", { name: "Track details" });
+  await expect(detail).toContainText("Night Drive · After Dark · 2024-03-15");
+  await expect(detail).toContainText("Deep House · Melodic House");
+  await expect(detail.getByRole("button", { name: "Filter by tag Late night" })).toBeVisible();
+  const filtered = page.waitForRequest((request) =>
+    new URL(request.url()).searchParams.get("Tag") === "Warm up");
+  await detail.getByRole("button", { name: "Filter by tag Warm up" }).click();
+  const url = new URL((await filtered).url());
+  expect(url.searchParams.get("PageNumber")).toBe("1");
+  await expect(detail).toHaveCount(0);
+  await expect(page.getByLabel("Tag filter")).toHaveValue("Warm up");
+  await expect(page.getByRole("button", { name: "Lost in Motion KLTR" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Midnight Call Solee" })).toHaveCount(0);
+});
+
+test("metadata filters and sort reset paging, retain each other and explain empty results", async ({ page }) => {
+  const queries: URLSearchParams[] = [];
+  await page.route("**/api/v1/tracks?*", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    queries.push(query);
+    const items = query.get("Subgenre") === "Missing" ? [] : [track];
+    return route.fulfill({ json: { succeeded: true, data: {
+      items, pageNumber: Number(query.get("PageNumber")), pageSize: 20, totalCount: 40, totalPages: 2,
+    } } });
+  });
+  await page.goto("/library");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("Page 2 of 2")).toBeVisible();
+  await page.getByLabel("Subgenre filter").fill("Melodic House");
+  await expect(page.getByText("Page 1 of 2")).toBeVisible();
+  await expect.poll(() => queries.at(-1)?.get("Subgenre")).toBe("Melodic House");
+  expect(queries.at(-1)?.get("PageNumber")).toBe("1");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("Page 2 of 2")).toBeVisible();
+  await page.getByLabel("Tag filter").fill("Warm up");
+  await expect.poll(() => queries.at(-1)?.get("Tag")).toBe("Warm up");
+  expect(queries.at(-1)?.get("PageNumber")).toBe("1");
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.getByText("Page 2 of 2")).toBeVisible();
+  await page.getByLabel("Sort tracks").selectOption("releaseDate");
+  await expect.poll(() => queries.at(-1)?.get("SortBy")).toBe("releaseDate");
+  expect(Object.fromEntries(queries.at(-1)!)).toMatchObject({
+    Subgenre: "Melodic House", Tag: "Warm up", PageNumber: "1", Direction: "desc",
+  });
+  await expect(page.getByLabel("Search library")).toHaveAttribute("placeholder", "Search tracks, artists, albums or labels…");
+  await page.getByLabel("Subgenre filter").fill("Missing");
+  await expect(page.getByText("Try a different search or filter.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No matching tracks" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("album and label searches return matching library tracks", async ({ page }) => {
+  await page.goto("/library");
+  for (const search of ["Night Drive", "After Dark"]) {
+    await page.getByLabel("Search library").fill(search);
+    await expect(page.getByRole("button", { name: "Midnight Call Solee" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Lost in Motion KLTR" })).toBeVisible();
+  }
+});
+
 test("playlist detail renames, reorders, removes and deletes without blocking library removal", async ({ page }) => {
   const playlistId = "55555555-5555-4555-8555-555555555555";
   let playlist: { id: string; name: string; revision: number; trackIds: string[] } | null = {
@@ -414,6 +575,9 @@ test("playlist detail renames, reorders, removes and deletes without blocking li
 test("CSV import reports the actual result", async ({ page }) => {
   await page.goto("/library");
   await page.getByRole("button", { name: "Import CSV" }).click();
+  const help = page.getByRole("dialog", { name: "Import library metadata" });
+  await expect(help).toContainText("Album, Label, ReleaseDate, Subgenre, Tags.");
+  await expect(help).toContainText("Dates use yyyy-MM-dd; separate tags with ;.");
   await page.getByLabel("Choose CSV file").setInputFiles({
     name: "tracks.csv",
     mimeType: "text/csv",

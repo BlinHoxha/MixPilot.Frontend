@@ -446,6 +446,13 @@ export interface components {
             genre?: string;
             mood?: string;
             hasVocals?: boolean | null;
+            album?: string | null;
+            label?: string | null;
+            /** Format: date */
+            releaseDate?: string | null;
+            clearReleaseDate?: boolean;
+            subgenre?: string | null;
+            tags?: string[] | null;
             authorizationConfirmed?: boolean;
             keepDuplicate?: boolean;
         };
@@ -790,6 +797,12 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+            album?: string;
+            label?: string;
+            /** Format: date */
+            releaseDate?: string | null;
+            subgenre?: string;
+            tags?: string[];
         };
         TrackResponseCommonResult: {
             succeeded?: boolean;
@@ -813,7 +826,7 @@ export interface components {
             error?: string | null;
         };
         /** @enum {string} */
-        TrackSort: "title" | "artist" | "bpm" | "createdAt";
+        TrackSort: "title" | "artist" | "bpm" | "createdAt" | "releaseDate";
         UpdateTrackRequest: {
             artist: string;
             title: string;
@@ -828,6 +841,13 @@ export interface components {
             genre?: string;
             mood?: string;
             hasVocals?: boolean | null;
+            album?: string | null;
+            label?: string | null;
+            /** Format: date */
+            releaseDate?: string | null;
+            clearReleaseDate?: boolean;
+            subgenre?: string | null;
+            tags?: string[] | null;
             /** Format: int32 */
             expectedRevision?: number;
             keepDuplicate?: boolean;
@@ -2987,6 +3007,8 @@ export interface operations {
             query?: {
                 Search?: string;
                 Genre?: string;
+                Subgenre?: string;
+                Tag?: string;
                 MinBpm?: number;
                 MaxBpm?: number;
                 SortBy?: components["schemas"]["TrackSort"];

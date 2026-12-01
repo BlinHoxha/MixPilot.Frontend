@@ -151,6 +151,8 @@ export function createMixPilotApi(options: {
             query: {
               Search: query.search,
               Genre: query.genre,
+              Subgenre: query.subgenre,
+              Tag: query.tag,
               MinBpm: query.minBpm,
               MaxBpm: query.maxBpm,
               SortBy: query.sortBy,
