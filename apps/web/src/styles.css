@@ -513,6 +513,13 @@ tbody tr:hover {
   color: #b5f6dd;
   border-color: #31564b;
 }
+.rekordbox-results p {
+  margin: 0 0 12px;
+}
+.rekordbox-results button {
+  white-space: normal;
+  text-align: left;
+}
 .loading {
   padding: 35px;
   text-align: center;

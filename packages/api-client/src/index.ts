@@ -155,6 +155,7 @@ export function createMixPilotApi(options: {
               Tag: query.tag,
               MinBpm: query.minBpm,
               MaxBpm: query.maxBpm,
+              Missing: query.missing,
               SortBy: query.sortBy,
               Direction: query.direction,
               PageNumber: query.pageNumber,
@@ -177,6 +178,17 @@ export function createMixPilotApi(options: {
     },
     importCsv: (body: Schema["CsvImportRequest"]) =>
       read(client.POST("/api/v1/imports/csv", { body })),
+    importRekordbox: (file: Blob | string, idempotencyKey: string = crypto.randomUUID()) =>
+      read(client.POST("/api/v1/imports/rekordbox", {
+        params: {
+          query: { authorizationConfirmed: true },
+          header: { "Idempotency-Key": idempotencyKey },
+        },
+        headers: { "Content-Type": "application/xml" },
+        // OpenAPI models XML as a string; the serializer sends the original file bytes.
+        body: typeof file === "string" ? file : "",
+        bodySerializer: () => file,
+      })),
     collections: (pageNumber = 1, signal?: AbortSignal) =>
       read(
         client.GET("/api/v1/collections", {

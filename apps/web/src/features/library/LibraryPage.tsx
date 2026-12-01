@@ -12,6 +12,7 @@ import { ApiError } from "@mixpilot/api-client";
 import type { Track, TrackQuery } from "@mixpilot/api-client";
 import { duration, parseTags, trackInput } from "@mixpilot/shared";
 import { useSession } from "../../core/session";
+import { useCapabilities } from "../sets/useCapabilities";
 import {
   Artwork,
   Empty,
@@ -24,6 +25,8 @@ import {
 
 export function LibraryPage() {
   const { api, identity } = useSession();
+  const capabilities = useCapabilities();
+  const rekordboxEnabled = !!capabilities.data?.enabledFeatures?.includes("rekordboxImport");
   const cache = useQueryClient();
   const [search, setSearch] = useState("");
   const [debounced, setDebounced] = useState("");
@@ -31,11 +34,12 @@ export function LibraryPage() {
   const [genre, setGenre] = useState("");
   const [subgenre, setSubgenre] = useState("");
   const [tag, setTag] = useState("");
+  const [missing, setMissing] = useState<TrackQuery["missing"]>();
   const [sort, setSort] = useState<TrackQuery["sortBy"]>("createdAt");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [detail, setDetail] = useState<string>();
   const [modal, setModal] = useState<
-    "create" | "import" | "collection" | "edit"
+    "create" | "import" | "rekordbox" | "collection" | "edit"
   >();
   useEffect(() => {
     if (search === debounced) return;
@@ -46,7 +50,7 @@ export function LibraryPage() {
     return () => clearTimeout(timer);
   }, [search, debounced]);
   const tracks = useQuery({
-    queryKey: [identity, "tracks", page, debounced, genre, subgenre, tag, sort],
+    queryKey: [identity, "tracks", page, debounced, genre, subgenre, tag, sort, missing],
     queryFn: ({ signal }) =>
       api.tracks(
         {
@@ -56,6 +60,7 @@ export function LibraryPage() {
           genre: genre || undefined,
           subgenre: subgenre || undefined,
           tag: tag || undefined,
+          missing,
           sortBy: sort,
           direction: sort === "createdAt" || sort === "releaseDate" ? "desc" : "asc",
         },
@@ -97,6 +102,11 @@ export function LibraryPage() {
           <button onClick={() => setModal("import")}>
             <Upload size={16} /> Import CSV
           </button>
+          {rekordboxEnabled && (
+            <button onClick={() => setModal("rekordbox")}>
+              <Upload size={16} /> Import Rekordbox
+            </button>
+          )}
           <button className="primary" onClick={() => setModal("create")}>
             <Plus size={16} /> Add track
           </button>
@@ -146,6 +156,22 @@ export function LibraryPage() {
             setPage(1);
           }}
         />
+        <label className="inline-label">
+          Missing
+          <select
+            aria-label="Missing metadata filter"
+            value={missing ?? ""}
+            onChange={(e) => {
+              setMissing((e.target.value || undefined) as TrackQuery["missing"]);
+              setPage(1);
+            }}
+          >
+            <option value="">Any</option>
+            <option value="energy">Energy</option>
+            <option value="bpm">BPM</option>
+            <option value="key">Key</option>
+          </select>
+        </label>
         <select
           aria-label="Sort tracks"
           value={sort}
@@ -256,12 +282,12 @@ export function LibraryPage() {
         !tracks.error && (
           <Empty
             title={
-              search || genre || subgenre || tag
+              search || genre || subgenre || tag || missing
                 ? "No matching tracks"
                 : "Make room for your sound"
             }
           >
-            {search || genre || subgenre || tag
+            {search || genre || subgenre || tag || missing
               ? "Try a different search or filter."
               : "Add track metadata or import your library from a CSV file to build your first set."}
           </Empty>
@@ -381,6 +407,17 @@ export function LibraryPage() {
       )}
       {modal === "import" && (
         <ImportForm close={() => setModal(undefined)} saved={refresh} />
+      )}
+      {modal === "rekordbox" && rekordboxEnabled && (
+        <RekordboxImportForm
+          close={() => setModal(undefined)}
+          saved={refresh}
+          showMissingEnergy={() => {
+            setMissing("energy");
+            setPage(1);
+            setModal(undefined);
+          }}
+        />
       )}
       {modal === "collection" && (
         <CollectionForm
@@ -611,6 +648,7 @@ function ImportForm({
   return (
     <Modal title="Import library metadata" close={close}>
       <p>CSV imports register metadata. Audio files are not uploaded.</p>
+      <p className="muted">Rekordbox libraries can be imported directly with Import Rekordbox when available.</p>
       <p className="muted">
         Up to 500 rows. Headers: Artist, Title, Version, DurationSeconds, Bpm,
         MusicalKey, Energy, Genre, Mood, HasVocals, Album, Label, ReleaseDate,
@@ -681,6 +719,94 @@ function ImportForm({
     </Modal>
   );
 }
+function RekordboxImportForm({
+  close,
+  saved,
+  showMissingEnergy,
+}: {
+  close: () => void;
+  saved: () => Promise<void>;
+  showMissingEnergy: () => void;
+}) {
+  const { api } = useSession();
+  const [file, setFile] = useState<File>();
+  const [authorized, setAuthorized] = useState(false);
+  const [fileError, setFileError] = useState("");
+  const mutation = useMutation({
+    mutationFn: (value: File) => api.importRekordbox(value),
+    onSuccess: saved,
+  });
+  const messages: Record<string, string> = {
+    rekordbox_invalid: "This file is not a valid Rekordbox collection XML export. Export your collection again and try that file.",
+    library_limit: "This import would exceed your library's 5,000-track limit. Remove tracks or import a smaller collection.",
+    authorization_required: "Confirm that you are authorized to register these personal-library tracks before importing.",
+  };
+  const failure = mutation.error instanceof ApiError ? mutation.error : undefined;
+  const message = failure?.status === 413
+    ? "The XML file exceeds the 16 MiB upload limit. Export a smaller collection."
+    : failure?.code ? messages[failure.code] : undefined;
+  const error = failure && message
+    ? new ApiError(failure.status, message, failure.code, failure.fields, failure.traceId)
+    : mutation.error;
+  return (
+    <Modal title="Import Rekordbox collection" close={close}>
+      <p>In Rekordbox: File &gt; Export Collection in xml format</p>
+      <p className="muted">Choose the exported XML file (up to 16 MiB). Only track metadata is imported.</p>
+      <form onSubmit={(e) => {
+        e.preventDefault();
+        if (file && authorized && !mutation.isPending && !mutation.isSuccess)
+          mutation.mutate(file);
+      }}>
+        <Field label="Choose Rekordbox XML file">
+          <input
+            type="file"
+            required
+            accept="application/xml,text/xml,.xml"
+            disabled={mutation.isPending}
+            onChange={(e) => {
+              const value = e.target.files?.[0];
+              mutation.reset();
+              if (value && value.size > 16 * 1024 * 1024) {
+                setFile(undefined);
+                setFileError("Choose an XML file no larger than 16 MiB.");
+              } else {
+                setFile(value);
+                setFileError("");
+              }
+            }}
+          />
+        </Field>
+        <label className="checkbox">
+          <input
+            type="checkbox"
+            required
+            checked={authorized}
+            disabled={mutation.isPending}
+            onChange={(e) => setAuthorized(e.target.checked)}
+          /> I am authorized to register these personal-library tracks.
+        </label>
+        {fileError && <p role="alert" className="error">{fileError}</p>}
+        <Failure error={error} />
+        {mutation.data && (
+          <div role="status" className="success rekordbox-results">
+            <p>Imported {mutation.data.createdCount} tracks. Skipped {mutation.data.skippedDuplicateCount} duplicates and {mutation.data.skippedInvalidCount} invalid tracks.</p>
+            <p>Missing energy: {mutation.data.missingEnergyCount}. Missing BPM: {mutation.data.missingBpmCount}. Missing key: {mutation.data.missingKeyCount}.</p>
+            {!!mutation.data.missingEnergyCount && (
+              <button type="button" className="primary" onClick={showMissingEnergy}>Show tracks missing energy</button>
+            )}
+          </div>
+        )}
+        <div className="actions">
+          <button type="button" onClick={close}>Close</button>
+          <button className="primary" disabled={!file || !authorized || mutation.isPending || mutation.isSuccess}>
+            {mutation.isPending ? "Importing…" : "Import"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
 function CollectionForm({
   ids,
   close,

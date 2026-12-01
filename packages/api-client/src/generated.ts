@@ -63,6 +63,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/rekordbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Imports_ImportRekordbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs": {
         parameters: {
             query?: never;
@@ -523,6 +539,26 @@ export interface components {
             data?: components["schemas"]["ProfileResponse"];
             error?: string | null;
         };
+        RekordboxImportResponse: {
+            /** Format: int32 */
+            createdCount?: number;
+            /** Format: int32 */
+            skippedDuplicateCount?: number;
+            /** Format: int32 */
+            skippedInvalidCount?: number;
+            /** Format: int32 */
+            missingBpmCount?: number;
+            /** Format: int32 */
+            missingKeyCount?: number;
+            /** Format: int32 */
+            missingEnergyCount?: number;
+            createdTrackIds?: string[];
+        };
+        RekordboxImportResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["RekordboxImportResponse"];
+            error?: string | null;
+        };
         RegenerateSetRequest: {
             /** Format: int32 */
             expectedRevision?: number;
@@ -771,6 +807,8 @@ export interface components {
         SetVersionStatus: "draft" | "approved" | "superseded";
         /** @enum {string} */
         SourceType: "myLibrary" | "externalReference" | "licensedCatalog" | "platformOriginal";
+        /** @enum {string} */
+        TrackMissingField: "energy" | "bpm" | "key";
         TrackResponse: {
             /** Format: uuid */
             id?: string;
@@ -1461,6 +1499,108 @@ export interface operations {
             };
             /** @description Revision or resource conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Imports_ImportRekordbox: {
+        parameters: {
+            query?: {
+                authorizationConfirmed?: boolean;
+            };
+            header?: {
+                /** @description Optional owner-scoped retry key (1-100 letters, digits, underscores or hyphens). */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/xml": string;
+                "text/xml": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RekordboxImportResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Request body exceeds 16 MiB */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3011,6 +3151,7 @@ export interface operations {
                 Tag?: string;
                 MinBpm?: number;
                 MaxBpm?: number;
+                Missing?: components["schemas"]["TrackMissingField"];
                 SortBy?: components["schemas"]["TrackSort"];
                 Direction?: components["schemas"]["OrderDirection"];
                 PageNumber?: number;

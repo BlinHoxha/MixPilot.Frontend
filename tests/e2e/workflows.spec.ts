@@ -572,6 +572,161 @@ test("playlist detail renames, reorders, removes and deletes without blocking li
   await expect(page).toHaveURL(/\/playlists$/);
   await expect(page.getByText("A place for every mood")).toBeVisible();
 });
+async function openRekordboxImport(page: Page) {
+  await page.route("**/api/v1/capabilities", (route) => route.fulfill({ json: {
+    succeeded: true, data: { enabledFeatures: ["personalLibrary", "rekordboxImport"] },
+  } }));
+  await page.goto("/library");
+  await page.getByRole("button", { name: "Import Rekordbox", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Import Rekordbox collection" });
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+const rekordboxFile = {
+  name: "collection.xml", mimeType: "application/xml",
+  buffer: Buffer.from('<DJ_PLAYLISTS><COLLECTION Entries="1"><TRACK Name="Test" Artist="Artist" TotalTime="300" /></COLLECTION></DJ_PLAYLISTS>'),
+};
+
+test("Rekordbox import is absent without its capability", async ({ page }) => {
+  const capabilities = page.waitForResponse("**/api/v1/capabilities");
+  await page.goto("/library");
+  await capabilities;
+  await expect(page.getByRole("button", { name: "Lost in Motion KLTR" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import CSV", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Import Rekordbox", exact: true })).toHaveCount(0);
+});
+
+test("Rekordbox import reports counts, refreshes the library and shows tracks missing energy", async ({ page }) => {
+  let imported = false;
+  const queries: URLSearchParams[] = [];
+  await page.route("**/api/v1/tracks?*", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    queries.push(query);
+    const items = imported ? [{ ...track, title: "Imported track", energy: null }] : [track];
+    return route.fulfill({ json: { succeeded: true, data: {
+      items, pageNumber: Number(query.get("PageNumber")), pageSize: 20, totalCount: items.length, totalPages: 1,
+    } } });
+  });
+  await page.route("**/api/v1/imports/rekordbox?*", async (route) => {
+    expect(new URL(route.request().url()).searchParams.get("authorizationConfirmed")).toBe("true");
+    expect(route.request().headers()["content-type"]).toBe("application/xml");
+    expect(route.request().headers()["idempotency-key"]).toMatch(/^[a-f0-9-]{36}$/);
+    expect(route.request().postDataBuffer()).toEqual(rekordboxFile.buffer);
+    imported = true;
+    return route.fulfill({ json: { succeeded: true, data: {
+      createdCount: 10, skippedDuplicateCount: 1, skippedInvalidCount: 2,
+      missingEnergyCount: 4, missingBpmCount: 3, missingKeyCount: 1, createdTrackIds: [track.id],
+    } } });
+  });
+  const dialog = await openRekordboxImport(page);
+  await expect(dialog).toContainText("In Rekordbox: File > Export Collection in xml format");
+  await dialog.getByLabel("Choose Rekordbox XML file").setInputFiles(rekordboxFile);
+  await dialog.getByLabel("I am authorized to register these").check();
+  await dialog.getByRole("button", { name: "Import", exact: true }).click();
+  const result = dialog.getByRole("status");
+  await expect(result).toContainText("Imported 10 tracks. Skipped 1 duplicates and 2 invalid tracks.");
+  await expect(result).toContainText("Missing energy: 4. Missing BPM: 3. Missing key: 1.");
+  await expect.poll(() => queries.length).toBeGreaterThan(1);
+  await expect(dialog.getByRole("button", { name: "Import", exact: true })).toBeDisabled();
+  await result.getByRole("button", { name: "Show tracks missing energy" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByLabel("Missing metadata filter")).toHaveValue("energy");
+  await expect.poll(() => queries.at(-1)?.get("Missing")).toBe("energy");
+  expect(queries.at(-1)?.get("PageNumber")).toBe("1");
+  await expect(page.getByRole("button", { name: "Imported track KLTR" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test("Rekordbox upload requires authorization and rejects oversized files without a request", async ({ page }) => {
+  let uploads = 0;
+  await page.route("**/api/v1/imports/rekordbox?*", (route) => {
+    uploads++;
+    return route.fulfill({ json: { succeeded: true, data: {
+      createdCount: 0, skippedDuplicateCount: 1, skippedInvalidCount: 0,
+      missingEnergyCount: 0, missingBpmCount: 0, missingKeyCount: 0,
+    } } });
+  });
+  const dialog = await openRekordboxImport(page);
+  const submit = dialog.getByRole("button", { name: "Import", exact: true });
+  await expect(submit).toBeDisabled();
+  await dialog.getByLabel("Choose Rekordbox XML file").setInputFiles(rekordboxFile);
+  await expect(submit).toBeDisabled();
+  expect(uploads).toBe(0);
+  await dialog.getByLabel("I am authorized to register these").check();
+  await expect(submit).toBeEnabled();
+  await dialog.getByLabel("Choose Rekordbox XML file").setInputFiles({
+    ...rekordboxFile, buffer: Buffer.alloc(16 * 1024 * 1024 + 1, "x"),
+  });
+  await expect(dialog.getByRole("alert")).toHaveText("Choose an XML file no larger than 16 MiB.");
+  await expect(submit).toBeDisabled();
+  expect(uploads).toBe(0);
+  await dialog.getByLabel("Choose Rekordbox XML file").setInputFiles(rekordboxFile);
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await submit.click();
+  await expect(dialog.getByRole("status")).toContainText("Imported 0 tracks.");
+  await expect(dialog.getByRole("button", { name: "Show tracks missing energy" })).toHaveCount(0);
+  expect(uploads).toBe(1);
+});
+
+for (const failure of [
+  { status: 400, code: "rekordbox_invalid", message: "not a valid Rekordbox collection XML export" },
+  { status: 413, code: "request_too_large", message: "exceeds the 16 MiB upload limit" },
+  { status: 422, code: "library_limit", message: "5,000-track limit" },
+  { status: 422, code: "authorization_required", message: "Confirm that you are authorized" },
+]) {
+  test(`Rekordbox import explains ${failure.status} ${failure.code}`, async ({ page }) => {
+    let uploads = 0;
+    await page.route("**/api/v1/imports/rekordbox?*", (route) => {
+      uploads++;
+      return route.fulfill({ status: failure.status, contentType: "application/problem+json",
+        body: JSON.stringify({ code: failure.code, title: "Request failed", traceId: "xml-trace" }),
+      });
+    });
+    const dialog = await openRekordboxImport(page);
+    await dialog.getByLabel("Choose Rekordbox XML file").setInputFiles(rekordboxFile);
+    await dialog.getByLabel("I am authorized to register these").check();
+    await dialog.getByRole("button", { name: "Import", exact: true }).click();
+    await expect(dialog.getByRole("alert")).toContainText(failure.message);
+    await expect(dialog.getByRole("status")).toHaveCount(0);
+    await expect(dialog.getByRole("button", { name: "Import", exact: true })).toBeEnabled();
+    expect(uploads).toBe(1);
+  });
+}
+
+test("missing metadata filters reset paging, combine with other filters and explain empty results", async ({ page }) => {
+  const queries: URLSearchParams[] = [];
+  await page.route("**/api/v1/tracks?*", (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    queries.push(query);
+    return route.fulfill({ json: { succeeded: true, data: {
+      items: query.has("Missing") ? [] : [track], pageNumber: Number(query.get("PageNumber")),
+      pageSize: 20, totalCount: 40, totalPages: 2,
+    } } });
+  });
+  await page.goto("/library");
+  for (const missing of ["energy", "bpm", "key", ""]) {
+    // Each combination is new so the 15-second query cache cannot hide a request.
+    const genre = `House ${missing || "any"}`;
+    await page.getByLabel("Genre filter", { exact: true }).fill(genre);
+    await expect.poll(() => queries.at(-1)?.get("Genre")).toBe(genre);
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText("Page 2 of 2")).toBeVisible();
+    await expect.poll(() => queries.at(-1)?.get("PageNumber")).toBe("2");
+    await page.getByLabel("Missing metadata filter").selectOption(missing);
+    await expect(page.getByText("Page 1 of 2")).toBeVisible();
+    await expect.poll(() => queries.at(-1)?.get("Missing")).toBe(missing || null);
+    expect(queries.at(-1)?.get("PageNumber")).toBe("1");
+    expect(queries.at(-1)?.get("Genre")).toBe(genre);
+    if (missing) await expect(page.getByRole("heading", { name: "No matching tracks" })).toBeVisible();
+    else await expect(page.getByRole("button", { name: "Lost in Motion KLTR" })).toBeVisible();
+  }
+  await page.goto("/library");
+  await expect(page.getByRole("button", { name: "Lost in Motion KLTR" })).toBeVisible();
+  await page.getByLabel("Missing metadata filter").selectOption("energy");
+  await expect(page.getByRole("heading", { name: "No matching tracks" })).toBeVisible();
+  await expect(page.getByText("Try a different search or filter.")).toBeVisible();
+});
+
 test("CSV import reports the actual result", async ({ page }) => {
   await page.goto("/library");
   await page.getByRole("button", { name: "Import CSV" }).click();

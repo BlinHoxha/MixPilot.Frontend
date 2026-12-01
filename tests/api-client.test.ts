@@ -13,6 +13,75 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 describe("shared API transport", () => {
+  it.each(["energy", "bpm", "key"] as const)("combines the missing %s filter with search and paging", async (missing) => {
+    const transport = vi.fn<typeof fetch>(async (input) => {
+      expect(Object.fromEntries(new URL((input as Request).url).searchParams)).toEqual({
+        Missing: missing, Search: "late night", Genre: "House", PageNumber: "2", PageSize: "20",
+      });
+      return json({ succeeded: true, data: { items: [], totalCount: 0, totalPages: 0 } });
+    });
+    await createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport })
+      .tracks({ missing, search: "late night", genre: "House", pageNumber: 2, pageSize: 20 });
+    expect(transport).toHaveBeenCalledOnce();
+  });
+  it("omits the missing filter when no value is selected", async () => {
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: async (input) => {
+      expect(new URL((input as Request).url).searchParams.has("Missing")).toBe(false);
+      return json({ succeeded: true, data: { items: [] } });
+    } });
+    await api.tracks({ missing: undefined });
+  });
+  it.each(["string", "blob"])("uploads raw Rekordbox %s content with authorization and an explicit idempotency key", async (kind) => {
+    const xml = '\uFEFF<?xml version="1.0" encoding="UTF-8"?><DJ_PLAYLISTS><COLLECTION><TRACK Name="Été &amp; 夜" /></COLLECTION></DJ_PLAYLISTS>';
+    const bytes = new TextEncoder().encode(xml);
+    const result = { createdCount: 1, skippedDuplicateCount: 2, skippedInvalidCount: 3,
+      missingEnergyCount: 1, missingBpmCount: 0, missingKeyCount: 1, createdTrackIds: ["track-1"] };
+    const transport = vi.fn<typeof fetch>(async (input) => {
+      const request = input as Request;
+      const url = new URL(request.url);
+      expect(request.method).toBe("POST");
+      expect(url.pathname).toBe("/api/v1/imports/rekordbox");
+      expect(Object.fromEntries(url.searchParams)).toEqual({ authorizationConfirmed: "true" });
+      expect(request.headers.get("Content-Type")).toBe("application/xml");
+      expect(request.headers.get("Idempotency-Key")).toBe("xml-attempt-1");
+      expect(request.headers.get("Authorization")).toBe("Bearer test-token");
+      expect(request.headers.get("Accept")).toBe("application/json");
+      expect(new Uint8Array(await request.arrayBuffer())).toEqual(bytes);
+      return json({ succeeded: true, data: result });
+    });
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test/", fetch: transport,
+      getAccessToken: async () => "test-token" });
+    await expect(api.importRekordbox(kind === "string" ? xml : new Blob([bytes], { type: "text/xml" }), "xml-attempt-1"))
+      .resolves.toEqual(result);
+    expect(transport).toHaveBeenCalledOnce();
+  });
+  it("generates a fresh idempotency key for each Rekordbox upload attempt", async () => {
+    const keys: (string | null)[] = [];
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: async (input) => {
+      keys.push((input as Request).headers.get("Idempotency-Key"));
+      return json({ succeeded: true, data: { createdCount: 0 } });
+    } });
+    await api.importRekordbox("<DJ_PLAYLISTS />");
+    await api.importRekordbox("<DJ_PLAYLISTS />");
+    expect(keys[0]).toMatch(/^[a-f0-9-]{36}$/);
+    expect(keys[1]).toMatch(/^[a-f0-9-]{36}$/);
+    expect(keys[1]).not.toBe(keys[0]);
+  });
+  it.each([
+    [400, "rekordbox_invalid"], [413, "request_too_large"],
+    [422, "library_limit"], [422, "authorization_required"],
+  ])("preserves Rekordbox ProblemDetails for %s %s without retrying", async (status, code) => {
+    const transport = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({
+      detail: "Import could not complete.", code, traceId: "xml-trace",
+      errors: { file: ["Check the collection export."] },
+    }), { status: Number(status), headers: { "Content-Type": "application/problem+json" } }));
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport });
+    await expect(api.importRekordbox("<DJ_PLAYLISTS />")).rejects.toMatchObject({
+      status, code, message: "Import could not complete.", traceId: "xml-trace",
+      fields: { file: ["Check the collection export."] },
+    });
+    expect(transport).toHaveBeenCalledOnce();
+  });
   it("sends exact metadata filters and descending release-date sort using generated query names", async () => {
     const transport = vi.fn<typeof fetch>(async (input) => {
       const url = new URL((input as Request).url);
