@@ -25,7 +25,7 @@ With Node 22.12+ and pnpm 10.32.1 already installed, use `pnpm install --frozen-
 - Responsive dark workstation based on the supplied template: home, library, set builder, saved sets, playlists and preferences.
 - Library: paginated track/artist/album/label search, exact genre/subgenre/tag and missing energy/BPM/key filters, release-date sorting, metadata registration/edit/delete, detail view and authorized CSV metadata import. When enabled by the API, import Rekordbox collection XML (up to 16 MiB), review import counts and find tracks missing energy. Album, label, release date, subgenre and tags are editable; detail tag chips apply the tag filter. Blank BPM/key/energy values stay unknown.
 - Playlists: create an ordered collection from selected library tracks, then rename it, reorder or remove tracks, and delete it from the playlist detail page.
-- Set builder: structured constraints, capability-gated prompt preview, durable generation jobs with progress and cancellation, saved plans, add/remove/reorder tracks, lock/unlock, save revisions, approve versions, regenerate unlocked tracks, view history, and BPM/key/energy metadata charts.
+- Set builder: structured constraints, capability-gated prompt preview, durable generation jobs with progress and cancellation, saved plans, add/remove/reorder tracks, lock/unlock, save revisions, approve versions, regenerate unlocked tracks, view history, and BPM/key/energy metadata charts. When enabled by the API, download M3U8 (any DJ software) or Rekordbox XML playlists: the selected historical version, otherwise the approved version or latest when none is approved. Save or discard edits first; exports report tracks skipped for missing file locations.
 - Dashboard: recent set-generation jobs with status and result links.
 - Set alternatives, when advertised by the API: suggest ranked replacements for an unlocked track in the latest saved version, inspect scores and reasons, then choose a track and Save changes. Save or discard local edits before requesting suggestions.
 - Set explanations through MixPilot's existing Framework-backed endpoint, when advertised by capabilities.
@@ -35,7 +35,7 @@ With Node 22.12+ and pnpm 10.32.1 already installed, use `pnpm install --frozen-
 
 ## What is intentionally pending
 
-Audio upload/playback, waveforms and signal analysis, SignalR, external discovery, DJ export, subscriptions, notifications, richer artwork, favorites and recommendations depend on additional backend capabilities. The app does not simulate them. Set planning is deterministic; the local explanation provider is extractive rather than an LLM. Prompt preview can use the backend's Development-only Ollama option; see the backend README for setup.
+Audio upload/playback, waveforms and signal analysis, SignalR, external discovery, additional DJ export formats, subscriptions, notifications, richer artwork, favorites and recommendations depend on additional backend capabilities. The app does not simulate them. Set planning is deterministic; the local explanation provider is extractive rather than an LLM. Prompt preview can use the backend's Development-only Ollama option; see the backend README for setup.
 
 Mobile production sign-in, native secure credential storage, mobile editing/quick-save and full native device testing are follow-up work. The native preview is development-only and deliberately blocks release mode until real authentication is integrated. Responsive web is functional separately from the native app.
 

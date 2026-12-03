@@ -11,6 +11,8 @@ export type CreateSetGenerationJobRequest = Schema["CreateSetGenerationJobReques
 export type SetGenerationJob = Schema["SetGenerationJobResponse"];
 export type SetVersion = Schema["SetVersionResponse"];
 export type SetAlternative = Schema["SetAlternativeResponse"];
+export type SetExport = Schema["SetExportResponse"];
+export type SetExportFormat = Schema["SetExportFormat"];
 export type SetRequirements = Schema["SetRequirementsRequest"];
 export type TrackWrite = Schema["CreateTrackRequest"];
 type GeneratedTrackQuery = NonNullable<
@@ -216,6 +218,11 @@ export function createMixPilotApi(options: {
       ),
     set: (id: string, signal?: AbortSignal) =>
       read(client.GET("/api/v1/sets/{id}", { params: path(id), signal })),
+    exportSet: (id: string, format: SetExportFormat, version?: number, signal?: AbortSignal) =>
+      read(client.GET("/api/v1/sets/{id}/export", {
+        params: { ...path(id), query: { format, ...(version == null ? {} : { version }) } },
+        signal,
+      })),
     setAlternatives: (id: string, position: number, limit?: number, signal?: AbortSignal) =>
       read(client.GET("/api/v1/sets/{id}/positions/{position}/alternatives", {
         params: { path: { id, position }, query: limit == null ? undefined : { limit } },

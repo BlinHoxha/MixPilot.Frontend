@@ -223,6 +223,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sets/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Sets_Export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sets/{id}/positions/{position}/alternatives": {
         parameters: {
             query?: never;
@@ -701,6 +717,34 @@ export interface components {
             succeeded?: boolean;
             data?: components["schemas"]["SetAlternativesResponse"];
             error?: string | null;
+        };
+        /** @enum {string} */
+        SetExportFormat: "m3u8" | "rekordbox";
+        SetExportResponse: {
+            /** Format: uuid */
+            setId?: string;
+            /** Format: int32 */
+            version?: number;
+            format?: components["schemas"]["SetExportFormat"];
+            fileName?: string;
+            mediaType?: string;
+            content?: string;
+            /** Format: int32 */
+            includedCount?: number;
+            skippedTracks?: components["schemas"]["SetExportSkippedTrack"][];
+        };
+        SetExportResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["SetExportResponse"];
+            error?: string | null;
+        };
+        SetExportSkippedTrack: {
+            /** Format: int32 */
+            position?: number;
+            /** Format: uuid */
+            trackId?: string;
+            artist?: string;
+            title?: string;
         };
         SetRequirementsRequest: {
             /** Format: int32 */
@@ -2450,6 +2494,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Sets_Export: {
+        parameters: {
+            query: {
+                format: string;
+                version?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetExportResponseCommonResult"];
                 };
             };
             /** @description Request validation failed */

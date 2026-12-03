@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useBlocker } from "react-router-dom";
 import {
   ArrowDown,
@@ -17,6 +17,7 @@ import { PromptPreview } from "./PromptPreview";
 import { useCapabilities } from "./useCapabilities";
 import { useGenerationJob } from "./useGenerationJob";
 import { ApprovalControls } from "./ApprovalControls";
+import { ExportControls } from "./ExportControls";
 import { AlternativesPanel } from "./AlternativesPanel";
 import { Artwork, Empty, Failure, Field, Loading } from "../../components/ui";
 type SetTrack = components["schemas"]["SetTrackResponse"];
@@ -331,6 +332,8 @@ function SetEditor({
   const [suggesting, setSuggesting] = useState<{ index: number; tracks: SetTrack[] }>();
   const capabilities = useCapabilities();
   const alternativesEnabled = !!capabilities.data?.enabledFeatures?.includes("setAlternatives");
+  const exportEnabled = !!capabilities.data?.enabledFeatures?.includes("djSoftwareExport");
+  const approving = useIsMutating({ mutationKey: [identity, "approve-set-version", value.id] }) > 0;
   const versions = useQuery({
     queryKey: [identity, "versions", value.id],
     queryFn: ({ signal }) => api.versions(value.id!, signal),
@@ -378,7 +381,7 @@ function SetEditor({
       }),
     onSuccess: accept,
   });
-  const busy = save.isPending || regenerate.isPending;
+  const busy = save.isPending || regenerate.isPending || approving;
   const displayed = history != null ? (historical.data?.tracks ?? []) : tracks;
   const selected = displayed[active] ?? displayed[0];
   const suggestionsHint = history != null ? "View the latest version to get suggestions"
@@ -438,6 +441,8 @@ function SetEditor({
         <ApprovalControls set={value}
           version={versions.data?.find((v) => v.version === (history ?? value.version))}
           disabled={changed || busy} onApproved={accept} reload={reload} />
+        {exportEnabled && <ExportControls key={history ?? "default"} set={value}
+          version={history} changed={changed} busy={busy} />}
         <Failure error={historical.error} />
         {history != null && historical.isPending && <Loading />}
         <div className="tabs" role="tablist" aria-label="Set analysis">

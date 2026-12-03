@@ -13,6 +13,52 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 describe("shared API transport", () => {
+  it.each(["m3u8", "rekordbox"] as const)("exports %s with the optional version and parses file metadata", async (format) => {
+    const result = { setId: "set-1", version: 2, format, fileName: "Été v2.xml",
+      mediaType: "application/xml", content: "<DJ_PLAYLISTS />", includedCount: 1,
+      skippedTracks: [{ position: 2, trackId: "track-2", artist: "夜", title: "Missing" }] };
+    const transport = vi.fn<typeof fetch>(async (input) => {
+      const request = input as Request;
+      expect(request.method).toBe("GET");
+      expect(new URL(request.url).pathname).toBe("/api/v1/sets/set-1/export");
+      return json({ succeeded: true, data: result });
+    });
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport });
+    await expect(api.exportSet("set-1", format)).resolves.toEqual(result);
+    await expect(api.exportSet("set-1", format, 2)).resolves.toEqual(result);
+    expect(Object.fromEntries(new URL((transport.mock.calls[0]![0] as Request).url).searchParams))
+      .toEqual({ format });
+    expect(Object.fromEntries(new URL((transport.mock.calls[1]![0] as Request).url).searchParams))
+      .toEqual({ format, version: "2" });
+    expect(transport).toHaveBeenCalledTimes(2);
+  });
+  it.each([[422, "export_no_file_locations"], [404, "not_found"], [400, "validation_failed"]] as const)(
+    "preserves export ProblemDetails for %s %s", async (status, code) => {
+      const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: async () =>
+        new Response(JSON.stringify({ detail: "Export failed.", code, traceId: "export-trace",
+          errors: { format: ["Check the format."] } }), {
+          status, headers: { "Content-Type": "application/problem+json" },
+        }),
+      });
+      await expect(api.exportSet("set-1", "m3u8")).rejects.toMatchObject({
+        status, code, message: "Export failed.", traceId: "export-trace",
+        fields: { format: ["Check the format."] },
+      });
+    });
+  it("cancels an export request through the caller signal", async () => {
+    const controller = new AbortController();
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: async (input) =>
+      new Promise((_resolve, reject) => {
+        const signal = (input as Request).signal;
+        const abort = () => reject(new DOMException("Cancelled", "AbortError"));
+        signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) abort();
+      }),
+    });
+    const pending = api.exportSet("set-1", "m3u8", undefined, controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
   it.each(["energy", "bpm", "key"] as const)("combines the missing %s filter with search and paging", async (missing) => {
     const transport = vi.fn<typeof fetch>(async (input) => {
       expect(Object.fromEntries(new URL((input as Request).url).searchParams)).toEqual({

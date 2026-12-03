@@ -303,6 +303,21 @@ main#main {
   border-bottom: 1px solid var(--border);
   margin-bottom: 8px;
 }
+.set-export {
+  margin-bottom: 16px;
+}
+.export-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.export-hint {
+  display: block;
+}
+.set-export .notice {
+  overflow-wrap: anywhere;
+}
 .search,
 .inline-label {
   display: flex;

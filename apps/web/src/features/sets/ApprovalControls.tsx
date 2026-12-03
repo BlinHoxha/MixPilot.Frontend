@@ -10,10 +10,11 @@ export function ApprovalControls({ set, version, disabled, onApproved, reload }:
   onApproved: (value: DjSet) => Promise<void>;
   reload: () => void;
 }) {
-  const { api } = useSession();
+  const { api, identity } = useSession();
   const number = version?.version ?? set.version;
   const status = version?.status ?? set.status ?? "draft";
   const approve = useMutation({
+    mutationKey: [identity, "approve-set-version", set.id],
     mutationFn: () => api.approveSetVersion(set.id!, number!, set.revision!),
     onSuccess: onApproved,
   });
