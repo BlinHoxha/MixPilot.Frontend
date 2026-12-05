@@ -13,6 +13,59 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 describe("shared API transport", () => {
+  it("posts eligibility requirements and unwraps cumulative filter counts", async () => {
+    const requirements = { durationSeconds: 3600, minBpm: 120, maxBpm: 126,
+      mood: "Deep", hasVocals: false, territory: "HU", excludedTrackIds: ["track-2"] };
+    const result = { libraryCount: 20, eligibleCount: 0, blockingFilter: "mood",
+      steps: [{ filter: "mood", description: "Mood 'Deep'", remainingCount: 0 }] };
+    const transport = vi.fn<typeof fetch>(async (input) => {
+      const request = input as Request;
+      expect(request.method).toBe("POST");
+      expect(new URL(request.url).pathname).toBe("/api/v1/sets/eligibility");
+      expect(await request.json()).toEqual(requirements);
+      expect(request.headers.get("Idempotency-Key")).toBeNull();
+      return json({ succeeded: true, data: result });
+    });
+    await expect(createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport })
+      .setEligibility(requirements)).resolves.toEqual(result);
+    expect(transport).toHaveBeenCalledOnce();
+  });
+  it("cancels an eligibility request through the caller signal", async () => {
+    const controller = new AbortController();
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: async (input) =>
+      new Promise((_resolve, reject) => {
+        const signal = (input as Request).signal;
+        const abort = () => reject(new DOMException("Cancelled", "AbortError"));
+        signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) abort();
+      }),
+    });
+    const pending = api.setEligibility({ territory: "HU", excludedTrackIds: [] }, controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
+  it("deletes a set with its expected revision and handles the empty 204 response", async () => {
+    const transport = vi.fn<typeof fetch>(async (input) => {
+      const request = input as Request;
+      expect(request.method).toBe("DELETE");
+      const url = new URL(request.url);
+      expect(url.pathname).toBe("/api/v1/sets/set-1");
+      expect(Object.fromEntries(url.searchParams)).toEqual({ expectedRevision: "7" });
+      expect(request.headers.get("Idempotency-Key")).toBeNull();
+      expect(await request.text()).toBe("");
+      return new Response(null, { status: 204 });
+    });
+    await expect(createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport })
+      .deleteSet("set-1", 7)).resolves.toBeUndefined();
+    expect(transport).toHaveBeenCalledOnce();
+  });
+  it.each([[404, "not_found"], [409, "revision_conflict"]] as const)(
+    "preserves set deletion %s %s without retrying", async (status, code) => {
+      const transport = vi.fn<typeof fetch>(async () => json({ code, detail: "Set changed.", traceId: "delete-trace" }, status));
+      await expect(createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport })
+        .deleteSet("set-1", 1)).rejects.toMatchObject({ status, code, message: "Set changed.", traceId: "delete-trace" });
+      expect(transport).toHaveBeenCalledOnce();
+    });
   it.each(["m3u8", "rekordbox"] as const)("exports %s with the optional version and parses file metadata", async (format) => {
     const result = { setId: "set-1", version: 2, format, fileName: "Été v2.xml",
       mediaType: "application/xml", content: "<DJ_PLAYLISTS />", includedCount: 1,

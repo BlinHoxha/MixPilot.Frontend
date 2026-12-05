@@ -9,6 +9,7 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
+import { ApiError } from "@mixpilot/api-client";
 import type { DjSet, components } from "@mixpilot/api-client";
 import { duration, setInput } from "@mixpilot/shared";
 import { useSession } from "../../core/session";
@@ -19,6 +20,8 @@ import { useGenerationJob } from "./useGenerationJob";
 import { ApprovalControls } from "./ApprovalControls";
 import { ExportControls } from "./ExportControls";
 import { AlternativesPanel } from "./AlternativesPanel";
+import { EligibilityPanel } from "./EligibilityPanel";
+import { DeleteSetButton } from "./DeleteSetButton";
 import { Artwork, Empty, Failure, Field, Loading } from "../../components/ui";
 type SetTrack = components["schemas"]["SetTrackResponse"];
 type Requirements = components["schemas"]["SetRequirementsRequest"];
@@ -42,9 +45,11 @@ export function SetBuilderPage() {
   const cache = useQueryClient();
   const [form, setForm] = useState<BuilderForm>(initial);
   const [validation, setValidation] = useState("");
+  const [submitted, setSubmitted] = useState<Requirements>();
   const capabilities = useCapabilities();
   const jobsEnabled = !!capabilities.data?.enabledFeatures?.includes("setGenerationJobs");
   const promptEnabled = !!capabilities.data?.enabledFeatures?.includes("promptInterpretation");
+  const eligibilityEnabled = !!capabilities.data?.enabledFeatures?.includes("setEligibility");
   const job = useGenerationJob();
   const result = useQuery({
     queryKey: [identity, "set", id],
@@ -68,32 +73,7 @@ export function SetBuilderPage() {
     }
   }, [result.data]);
   const generate = useMutation({
-    mutationFn: () => {
-      const parsed = setInput.safeParse(form);
-      if (!parsed.success) {
-        setValidation(
-          parsed.error.issues.map((issue) => issue.message).join(" "),
-        );
-        return Promise.resolve(undefined);
-      }
-      setValidation("");
-      const v = parsed.data;
-      return api.generateSet({
-        name: v.name,
-        requirements: {
-          durationSeconds: v.durationMinutes * 60,
-          minBpm: v.minBpm,
-          maxBpm: v.maxBpm,
-          genre: v.genre || null,
-          mood: form.mood || null,
-          hasVocals: form.hasVocals,
-          territory: v.territory,
-          energyCurve: v.energyCurve,
-          mode: "planning",
-          excludedTrackIds: [],
-        },
-      });
-    },
+    mutationFn: (request: components["schemas"]["GenerateSetRequest"]) => api.generateSet(request),
     onSuccess: async (data) => {
       if (data) {
         cache.setQueryData([identity, "set", data.id], data);
@@ -115,7 +95,6 @@ export function SetBuilderPage() {
     excludedTrackIds: [],
   };
   const submit = () => {
-    if (!jobsEnabled) { generate.mutate(); return; }
     const parsed = setInput.safeParse(form);
     if (!parsed.success) {
       setValidation(parsed.error.issues.map((issue) => issue.message).join(" "));
@@ -135,8 +114,13 @@ export function SetBuilderPage() {
       mode: "planning",
       excludedTrackIds: [],
     };
-    job.submit({ name: v.name, requirements });
+    setSubmitted(requirements);
+    const request = { name: v.name, requirements };
+    if (jobsEnabled) job.submit(request);
+    else generate.mutate(request);
   };
+  const noEligibleTracks = jobsEnabled ? job.noEligibleTracks
+    : generate.error instanceof ApiError && generate.error.status === 422 && generate.error.code === "no_eligible_tracks";
   return (
     <>
       <div className="page-heading">
@@ -284,6 +268,8 @@ export function SetBuilderPage() {
       )}
       <Failure error={generate.error} />
       <Failure error={job.error} />
+      {eligibilityEnabled && noEligibleTracks && submitted && <EligibilityPanel requirements={submitted}
+        clear={(filter) => setForm((current) => ({ ...current, [filter === "vocals" ? "hasVocals" : filter]: filter === "vocals" ? null : "" }))} />}
       {jobsEnabled && job.job && <section className="explanation" aria-live="polite">
         <h2>Generation job</h2>
         <p>Status: {job.job.status ?? "queued"} · Progress: {job.job.progress ?? 0}%</p>
@@ -299,6 +285,7 @@ export function SetBuilderPage() {
           key={`${result.data.id}:${result.data.revision}`}
           value={result.data}
           requirements={requirements}
+          generating={generate.isPending || job.isActive}
           reload={() => void result.refetch()}
         />
       ) : (
@@ -316,13 +303,16 @@ export function SetBuilderPage() {
 function SetEditor({
   value,
   requirements,
+  generating,
   reload,
 }: {
   value: DjSet;
   requirements: Requirements;
+  generating: boolean;
   reload: () => void;
 }) {
   const { api, identity } = useSession();
+  const navigate = useNavigate();
   const cache = useQueryClient();
   const [tracks, setTracks] = useState(value.tracks ?? []);
   const [tab, setTab] = useState("preview");
@@ -333,7 +323,10 @@ function SetEditor({
   const capabilities = useCapabilities();
   const alternativesEnabled = !!capabilities.data?.enabledFeatures?.includes("setAlternatives");
   const exportEnabled = !!capabilities.data?.enabledFeatures?.includes("djSoftwareExport");
+  const deletionEnabled = !!capabilities.data?.enabledFeatures?.includes("setDeletion");
   const approving = useIsMutating({ mutationKey: [identity, "approve-set-version", value.id] }) > 0;
+  const deleting = useIsMutating({ mutationKey: [identity, "delete-set", value.id] }) > 0;
+  const exporting = useIsMutating({ mutationKey: [identity, "export-set", value.id] }) > 0;
   const versions = useQuery({
     queryKey: [identity, "versions", value.id],
     queryFn: ({ signal }) => api.versions(value.id!, signal),
@@ -381,7 +374,7 @@ function SetEditor({
       }),
     onSuccess: accept,
   });
-  const busy = save.isPending || regenerate.isPending || approving;
+  const busy = save.isPending || regenerate.isPending || approving || deleting || exporting || generating;
   const displayed = history != null ? (historical.data?.tracks ?? []) : tracks;
   const selected = displayed[active] ?? displayed[0];
   const suggestionsHint = history != null ? "View the latest version to get suggestions"
@@ -443,6 +436,8 @@ function SetEditor({
           disabled={changed || busy} onApproved={accept} reload={reload} />
         {exportEnabled && <ExportControls key={history ?? "default"} set={value}
           version={history} changed={changed} busy={busy} />}
+        {deletionEnabled && <DeleteSetButton set={value} disabled={changed || busy}
+          onDeleted={() => navigate("/sets")} />}
         <Failure error={historical.error} />
         {history != null && historical.isPending && <Loading />}
         <div className="tabs" role="tablist" aria-label="Set analysis">

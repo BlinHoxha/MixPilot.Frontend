@@ -12,12 +12,13 @@ export function ExportControls({ set, version, changed, busy }: {
   changed: boolean;
   busy: boolean;
 }) {
-  const { api } = useSession();
+  const { api, identity } = useSession();
   const hintId = useId();
   const hint = changed ? "Save or discard changes to export"
     : busy ? "Wait for saving, regeneration or approval to finish before exporting"
     : "";
   const exported = useMutation({
+    mutationKey: [identity, "export-set", set.id],
     mutationFn: async (format: SetExportFormat) => {
       const result = await api.exportSet(set.id!, format, version);
       if (result.content == null || !result.mediaType || !result.fileName)

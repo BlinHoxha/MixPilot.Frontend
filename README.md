@@ -32,6 +32,7 @@ With Node 22.12+ and pnpm 10.32.1 already installed, use `pnpm install --frozen-
 - Shared generated OpenAPI operations, envelope handling, ProblemDetails including validation fields and trace IDs, cancellation, request timeouts, no automatic mutation retries, and expected-revision writes.
 - Web OIDC code + PKCE integration shell, memory-only access tokens, identity-scoped query caches and cache clearing on session end.
 - Expo companion preview: library search/details and saved-set browsing/review using the same API client.
+- Demo workflow: save energy directly from each library row, close a completed CSV import with Done, and watch elapsed time during prompt preview. When advertised by the API, failed generation explains each eligibility filter with one-click clearing of genre, mood or vocals; suggestions compare scores with the current track; saved sets can be deleted with confirmation and revision checks. Save or discard edits before deleting a set.
 
 ## What is intentionally pending
 

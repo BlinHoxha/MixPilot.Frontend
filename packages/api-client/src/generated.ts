@@ -217,7 +217,7 @@ export interface paths {
         get: operations["Sets_Get"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["Sets_Delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -297,6 +297,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["Sets_Approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sets/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Sets_Eligibility"];
         delete?: never;
         options?: never;
         head?: never;
@@ -712,11 +728,31 @@ export interface components {
             /** Format: uuid */
             currentTrackId?: string;
             items?: components["schemas"]["SetAlternativeResponse"][];
+            current?: components["schemas"]["SetAlternativeResponse"];
         };
         SetAlternativesResponseCommonResult: {
             succeeded?: boolean;
             data?: components["schemas"]["SetAlternativesResponse"];
             error?: string | null;
+        };
+        SetEligibilityResponse: {
+            /** Format: int32 */
+            libraryCount?: number;
+            steps?: components["schemas"]["SetEligibilityStep"][];
+            /** Format: int32 */
+            eligibleCount?: number;
+            blockingFilter?: string | null;
+        };
+        SetEligibilityResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["SetEligibilityResponse"];
+            error?: string | null;
+        };
+        SetEligibilityStep: {
+            filter?: string;
+            description?: string;
+            /** Format: int32 */
+            remainingCount?: number;
         };
         /** @enum {string} */
         SetExportFormat: "m3u8" | "rekordbox";
@@ -2561,6 +2597,91 @@ export interface operations {
             };
         };
     };
+    Sets_Delete: {
+        parameters: {
+            query?: {
+                expectedRevision?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
     Sets_Export: {
         parameters: {
             query: {
@@ -2933,6 +3054,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Sets_Eligibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SetRequirementsRequest"];
+                "text/json": components["schemas"]["SetRequirementsRequest"];
+                "application/*+json": components["schemas"]["SetRequirementsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetEligibilityResponseCommonResult"];
                 };
             };
             /** @description Request validation failed */

@@ -218,6 +218,13 @@ export function createMixPilotApi(options: {
       ),
     set: (id: string, signal?: AbortSignal) =>
       read(client.GET("/api/v1/sets/{id}", { params: path(id), signal })),
+    setEligibility: (body: SetRequirements, signal?: AbortSignal) =>
+      read(client.POST("/api/v1/sets/eligibility", { body, signal })),
+    deleteSet: async (id: string, expectedRevision: number) => {
+      await client.DELETE("/api/v1/sets/{id}", {
+        params: { ...path(id), query: { expectedRevision } },
+      });
+    },
     exportSet: (id: string, format: SetExportFormat, version?: number, signal?: AbortSignal) =>
       read(client.GET("/api/v1/sets/{id}/export", {
         params: { ...path(id), query: { format, ...(version == null ? {} : { version }) } },

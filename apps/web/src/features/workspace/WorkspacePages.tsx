@@ -13,6 +13,8 @@ import {
 } from "../../components/ui";
 import { ApiError } from "@mixpilot/api-client";
 import { RecentJobs } from "./RecentJobs";
+import { useCapabilities } from "../sets/useCapabilities";
+import { DeleteSetButton } from "../sets/DeleteSetButton";
 
 export function DashboardPage() {
   const { api, identity, name } = useSession();
@@ -108,6 +110,8 @@ export function DashboardPage() {
 
 export function SavedSetsPage() {
   const { api, identity } = useSession();
+  const capabilities = useCapabilities();
+  const deletionEnabled = !!capabilities.data?.enabledFeatures?.includes("setDeletion");
   const [page, setPage] = useState(1);
   const query = useQuery({
     queryKey: [identity, "sets", page],
@@ -131,7 +135,8 @@ export function SavedSetsPage() {
       ) : query.data?.items?.length ? (
         <div className="card-grid">
           {query.data.items.map((set) => (
-            <Link className="quick-card" key={set.id} to={`/builder/${set.id}`}>
+            <article className="quick-card saved-set" key={set.id}>
+              <Link to={`/builder/${set.id}`}>
               <Sparkles />
               <h2>{set.name}</h2>
               <p>Revision {set.revision}</p>
@@ -141,7 +146,9 @@ export function SavedSetsPage() {
                   ? new Date(set.updatedAt).toLocaleDateString()
                   : "—"}
               </small>
-            </Link>
+              </Link>
+              {deletionEnabled && <DeleteSetButton set={set} />}
+            </article>
           ))}
         </div>
       ) : (

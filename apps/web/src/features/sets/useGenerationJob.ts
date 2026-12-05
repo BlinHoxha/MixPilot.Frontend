@@ -24,6 +24,7 @@ export function useGenerationJob() {
     }
   }, [location.pathname]);
   const submission = useMutation({
+    onMutate: () => { setId(undefined); setNotice(""); },
     mutationFn: ({ name, requirements }: { name: string; requirements: SetRequirements }) =>
       api.createSetGenerationJob({ name, requirements }, crypto.randomUUID()),
     onSuccess: (created) => {
@@ -78,5 +79,9 @@ export function useGenerationJob() {
     notice,
     error: submission.error || query.error || cancellation.error,
     failureMessage: job?.status === "failed" ? jobErrorMessage(job.errorCode) : "",
+    noEligibleTracks: !submission.isPending && (
+      (job?.status === "failed" && job.errorCode === "no_eligible_tracks") ||
+      (submission.error instanceof ApiError && submission.error.status === 422 && submission.error.code === "no_eligible_tracks")
+    ),
   };
 }

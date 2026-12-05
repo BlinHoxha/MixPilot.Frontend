@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError } from "@mixpilot/api-client";
 import type { SetAlternative } from "@mixpilot/api-client";
 import { useSession } from "../../core/session";
+import { scoreDifference } from "./scores";
 import { Failure, Loading } from "../../components/ui";
 
 const percentage = (value?: number) => value == null ? "—" : `${Math.round(value * 100)}%`;
@@ -30,20 +31,33 @@ export function AlternativesPanel({ id, revision, version, position, currentTrac
     <button onClick={close}>Close suggestions</button>
     {suggestions.isFetching || suggestions.isPending ? <Loading /> : <>
       <Failure error={error} retry={() => void suggestions.refetch()} />
-      {!error && data && (data.items?.length ? <ul className="alternative-list">
+      {!error && data && <>
+        {data.current && <div className="current-alternative">
+          <h4>Current: {data.current.artist} — {data.current.title} · {percentage(data.current.score)}</h4>
+          <ScoreComponents item={data.current} />
+          {data.current.score != null && !data.items?.some((item) => item.score != null && item.score > data.current!.score!) &&
+            <p>None of these scores higher than the current track.</p>}
+        </div>}
+        {data.items?.length ? <ul className="alternative-list">
         {data.items.slice(0, 10).map((item) => <li key={item.trackId}>
           <h4>{item.artist} — {item.title}</h4>
           <p>{item.bpm ?? "—"} BPM · Key {item.musicalKey ?? "—"} · Energy {item.energy ?? "—"}</p>
           <p className="alternative-score">Overall score: {percentage(item.score)}</p>
-          <dl className="alternative-components">
-            <div><dt>Transition</dt><dd>{percentage(item.transition)}</dd></div>
-            <div><dt>Energy fit</dt><dd>{percentage(item.energyFit)}</dd></div>
-            <div><dt>Duration fit</dt><dd>{percentage(item.durationFit)}</dd></div>
-          </dl>
+          {data.current?.score != null && <p className="score-difference">{scoreDifference(item.score, data.current.score)} percentage points vs current</p>}
+          <ScoreComponents item={item} />
           <ul className="reasons">{item.reasons?.map((reason) => <li key={reason}>{reason}</li>)}</ul>
           <button disabled={!item.trackId} onClick={() => useTrack(item)}>Use this track</button>
         </li>)}
-      </ul> : <p>No eligible alternatives in your library for this position.</p>)}
+      </ul> : <p>No eligible alternatives in your library for this position.</p>}
+      </>}
     </>}
   </section>;
+}
+
+function ScoreComponents({ item }: { item: SetAlternative }) {
+  return <dl className="alternative-components">
+    <div><dt>Transition</dt><dd>{percentage(item.transition)}</dd></div>
+    <div><dt>Energy fit</dt><dd>{percentage(item.energyFit)}</dd></div>
+    <div><dt>Duration fit</dt><dd>{percentage(item.durationFit)}</dd></div>
+  </dl>;
 }

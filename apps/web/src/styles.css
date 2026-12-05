@@ -1250,6 +1250,50 @@ footer {
   min-height: 88px;
   resize: vertical;
 }
+.energy-picker {
+  display: grid;
+  gap: 5px;
+  min-width: 64px;
+}
+.energy-picker select {
+  padding: 6px 8px;
+}
+.energy-picker .error {
+  white-space: normal;
+  min-width: 180px;
+}
+.eligibility-panel {
+  margin: 20px 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.eligibility-panel li {
+  padding: 6px;
+  overflow-wrap: anywhere;
+}
+.blocking-step {
+  color: #ffb4bb;
+  background: #ffb4bb10;
+  border-left: 3px solid #ffb4bb;
+}
+.current-alternative {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.set-deletion {
+  margin: 12px 0;
+}
+.saved-set > a {
+  display: block;
+}
+.saved-set .error {
+  overflow-wrap: anywhere;
+}
 .explanation h3 {
   display: flex;
   align-items: center;

@@ -261,15 +261,7 @@ export function LibraryPage() {
                     <span className="key-badge">{value.musicalKey ?? "—"}</span>
                   </td>
                   <td>
-                    <div className="energy">
-                      <meter
-                        min={0}
-                        max={10}
-                        value={value.energy ?? 0}
-                        aria-label={`${value.title} energy`}
-                      />
-                      <span>{value.energy ?? "—"}</span>
-                    </div>
+                    <EnergyPicker value={value} refresh={refresh} />
                   </td>
                   <td>{value.genre || "—"}</td>
                   <td>{duration(value.durationSeconds)}</td>
@@ -432,6 +424,38 @@ export function LibraryPage() {
       )}
     </>
   );
+}
+
+function EnergyPicker({ value, refresh }: { value: Track; refresh: () => Promise<void> }) {
+  const { api } = useSession();
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (!saved) return;
+    const timer = window.setTimeout(() => setSaved(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [saved]);
+  const update = useMutation({
+    mutationFn: (energy: number | null) => api.updateTrack(value.id!, {
+      title: value.title!, artist: value.artist!, version: value.version,
+      durationSeconds: value.durationSeconds, bpm: value.bpm,
+      musicalKey: value.musicalKey, energy, genre: value.genre,
+      mood: value.mood, hasVocals: value.hasVocals, expectedRevision: value.revision,
+    }),
+    onMutate: () => setSaved(false),
+    onSuccess: async () => { setSaved(true); await refresh(); },
+    onError: async (error) => {
+      if (error instanceof ApiError && error.status === 409) await refresh();
+    },
+  });
+  return <div className="energy-picker">
+    <select aria-label={`Set energy for ${value.title}`} value={value.energy ?? ""}
+      disabled={update.isPending} onChange={(event) => update.mutate(event.target.value === "" ? null : Number(event.target.value))}>
+      <option value="">—</option>
+      {Array.from({ length: 10 }, (_, index) => index + 1).map((energy) => <option key={energy} value={energy}>{energy}</option>)}
+    </select>
+    {saved && <span className="success" role="status">Saved</span>}
+    <Failure error={update.error} />
+  </div>;
 }
 
 function TrackForm({
@@ -657,6 +681,8 @@ function ImportForm({
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (mutation.isSuccess) { close(); return; }
+          if (mutation.isPending || !csv) return;
           mutation.mutate(
             new FormData(e.currentTarget).get("authorization") === "on",
           );
@@ -666,6 +692,7 @@ function ImportForm({
           <input
             type="file"
             accept=".csv,text/csv"
+            disabled={mutation.isPending || mutation.isSuccess}
             onChange={async (e) => {
               const file = e.target.files?.[0];
               if (!file) return;
@@ -692,7 +719,7 @@ function ImportForm({
           />
         </Field>
         <label className="checkbox">
-          <input name="authorization" type="checkbox" required /> I am
+          <input name="authorization" type="checkbox" required disabled={mutation.isPending || mutation.isSuccess} /> I am
           authorized to register these personal-library tracks.
         </label>
         {fileError && (
@@ -711,8 +738,8 @@ function ImportForm({
           <button type="button" onClick={close}>
             Close
           </button>
-          <button className="primary" disabled={!csv || mutation.isPending}>
-            {mutation.isPending ? "Importing…" : "Import tracks"}
+          <button className="primary" disabled={(!csv && !mutation.isSuccess) || mutation.isPending}>
+            {mutation.isSuccess ? "Done" : mutation.isPending ? "Importing…" : "Import tracks"}
           </button>
         </div>
       </form>
