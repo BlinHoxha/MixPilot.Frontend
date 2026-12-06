@@ -24,6 +24,8 @@ import { EligibilityPanel } from "./EligibilityPanel";
 import { DeleteSetButton } from "./DeleteSetButton";
 import { SetHealthPanel } from "./SetHealthPanel";
 import { energyCurveLabels } from "./health";
+import { JourneyOptions } from "./JourneyOptions";
+import { sameRequirements } from "./journeys";
 import { Artwork, Empty, Failure, Field, Loading } from "../../components/ui";
 type SetTrack = components["schemas"]["SetTrackResponse"];
 type Requirements = components["schemas"]["SetRequirementsRequest"];
@@ -48,10 +50,13 @@ export function SetBuilderPage() {
   const [form, setForm] = useState<BuilderForm>(initial);
   const [validation, setValidation] = useState("");
   const [submitted, setSubmitted] = useState<Requirements>();
+  const [comparison, setComparison] = useState<{ requirements: Requirements; data: components["schemas"]["SetJourneysResponse"] }>();
+  const [submissionKind, setSubmissionKind] = useState<"job" | "generate" | "journeys">();
   const capabilities = useCapabilities();
   const jobsEnabled = !!capabilities.data?.enabledFeatures?.includes("setGenerationJobs");
   const promptEnabled = !!capabilities.data?.enabledFeatures?.includes("promptInterpretation");
   const eligibilityEnabled = !!capabilities.data?.enabledFeatures?.includes("setEligibility");
+  const journeysEnabled = !!capabilities.data?.enabledFeatures?.includes("setJourneys");
   const job = useGenerationJob();
   const result = useQuery({
     queryKey: [identity, "set", id],
@@ -78,17 +83,22 @@ export function SetBuilderPage() {
     mutationFn: (request: components["schemas"]["GenerateSetRequest"]) => api.generateSet(request),
     onSuccess: async (data) => {
       if (data) {
+        setComparison(undefined);
         cache.setQueryData([identity, "set", data.id], data);
         await cache.invalidateQueries({ queryKey: [identity, "sets"] });
         navigate(`/builder/${data.id}`);
       }
     },
   });
+  const preview = useMutation({
+    mutationFn: (requirements: Requirements) => api.setJourneys(requirements),
+    onSuccess: (data, requirements) => setComparison({ data, requirements }),
+  });
   const requirements: Requirements = {
     durationSeconds: form.durationMinutes * 60,
     minBpm: form.minBpm,
     maxBpm: form.maxBpm,
-    genre: form.genre || null,
+    genre: form.genre.trim() || null,
     mood: form.mood || null,
     hasVocals: form.hasVocals,
     territory: form.territory,
@@ -96,7 +106,7 @@ export function SetBuilderPage() {
     mode: "planning",
     excludedTrackIds: [],
   };
-  const submit = () => {
+  const validatedInput = () => {
     const parsed = setInput.safeParse(form);
     if (!parsed.success) {
       setValidation(parsed.error.issues.map((issue) => issue.message).join(" "));
@@ -116,13 +126,40 @@ export function SetBuilderPage() {
       mode: "planning",
       excludedTrackIds: [],
     };
-    setSubmitted(requirements);
-    const request = { name: v.name, requirements };
+    return { name: v.name, requirements };
+  };
+  const busy = preview.isPending || generate.isPending || job.isActive;
+  const submit = () => {
+    const request = validatedInput();
+    if (!request || busy) return;
+    setComparison(undefined);
+    preview.reset();
+    generate.reset();
+    setSubmitted(request.requirements);
+    setSubmissionKind(jobsEnabled ? "job" : "generate");
     if (jobsEnabled) job.submit(request);
     else generate.mutate(request);
   };
-  const noEligibleTracks = jobsEnabled ? job.noEligibleTracks
-    : generate.error instanceof ApiError && generate.error.status === 422 && generate.error.code === "no_eligible_tracks";
+  const compare = () => {
+    const request = validatedInput();
+    if (!request || busy) return;
+    setComparison(undefined);
+    generate.reset();
+    setSubmitted(request.requirements);
+    setSubmissionKind("journeys");
+    preview.mutate(request.requirements);
+  };
+  const stale = !!comparison && !sameRequirements(requirements, comparison.requirements);
+  const saveJourney = (variant: string) => {
+    const request = validatedInput();
+    if (!request || !comparison || stale || busy) return;
+    setSubmitted(comparison.requirements);
+    setSubmissionKind("generate");
+    generate.mutate({ name: request.name, requirements: comparison.requirements, variant });
+  };
+  const submissionError = submissionKind === "journeys" ? preview.error : generate.error;
+  const noEligibleTracks = submissionKind === "job" ? job.noEligibleTracks
+    : submissionError instanceof ApiError && submissionError.status === 422 && submissionError.code === "no_eligible_tracks";
   return (
     <>
       <div className="page-heading">
@@ -250,7 +287,7 @@ export function SetBuilderPage() {
             }
           />
         </Field>
-        <button className="primary" disabled={generate.isPending || job.isActive}>
+        <button className="primary" disabled={busy}>
           <Sparkles size={17} />
           {generate.isPending || job.isActive
             ? "Building your set…"
@@ -258,6 +295,9 @@ export function SetBuilderPage() {
               ? "Generate new set"
               : "Generate set"}
         </button>
+        {journeysEnabled && <button type="button" className="compare-journeys" disabled={busy} onClick={compare}>
+          {preview.isPending ? "Comparing…" : "Compare 3 journeys"}
+        </button>}
       </form>
       <p className="muted caption">
         Track selection uses BPM, key, energy and your constraints. Generating a
@@ -269,9 +309,12 @@ export function SetBuilderPage() {
         </p>
       )}
       <Failure error={generate.error} />
+      <Failure error={preview.error} />
       <Failure error={job.error} />
       {eligibilityEnabled && noEligibleTracks && submitted && <EligibilityPanel requirements={submitted}
         clear={(filter) => setForm((current) => ({ ...current, [filter === "vocals" ? "hasVocals" : filter]: filter === "vocals" ? null : "" }))} />}
+      {journeysEnabled && comparison && <JourneyOptions drafts={comparison.data.drafts ?? []} stale={stale}
+        busy={busy} saving={generate.isPending ? generate.variables?.variant : undefined} save={saveJourney} />}
       {jobsEnabled && job.job && <section className="explanation" aria-live="polite">
         <h2>Generation job</h2>
         <p>Status: {job.job.status ?? "queued"} · Progress: {job.job.progress ?? 0}%</p>

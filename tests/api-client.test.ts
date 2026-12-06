@@ -13,6 +13,47 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 describe("shared API transport", () => {
+  it("previews journeys without saving and sends the chosen variant to synchronous generation", async () => {
+    const requirements = { durationSeconds: 3600, minBpm: 120, maxBpm: 126, territory: "HU", excludedTrackIds: [] };
+    const drafts = [{ variant: "opening", label: "Different opening", tracks: [], healthScore: null, healthGrade: null,
+      overlapWithBest: 0.5, warnings: ["Underfilled"], notes: ["Small library"] }];
+    const requests: { path: string; body: unknown }[] = [];
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: async (input) => {
+      const request = input as Request;
+      expect(request.method).toBe("POST");
+      expect(request.headers.get("Idempotency-Key")).toBeNull();
+      const path = new URL(request.url).pathname;
+      requests.push({ path, body: await request.json() });
+      return json({ succeeded: true, data: path.endsWith("/journeys") ? { drafts } : { id: "saved-set" } });
+    } });
+    await expect(api.setJourneys(requirements)).resolves.toEqual({ drafts });
+    await expect(api.generateSet({ name: "Chosen journey", requirements, variant: "opening" })).resolves.toEqual({ id: "saved-set" });
+    expect(requests).toEqual([
+      { path: "/api/v1/sets/journeys", body: requirements },
+      { path: "/api/v1/sets/generate", body: { name: "Chosen journey", requirements, variant: "opening" } },
+    ]);
+  });
+  it("cancels a journeys preview through the caller signal", async () => {
+    const controller = new AbortController();
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: async (input) =>
+      new Promise((_resolve, reject) => {
+        const signal = (input as Request).signal;
+        const abort = () => reject(new DOMException("Cancelled", "AbortError"));
+        signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) abort();
+      }),
+    });
+    const pending = api.setJourneys({ territory: "HU", excludedTrackIds: [] }, controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
+  it("preserves journeys eligibility ProblemDetails without retrying", async () => {
+    const transport = vi.fn<typeof fetch>(async () => json({ code: "no_eligible_tracks", detail: "No eligible tracks.", traceId: "journey-trace" }, 422));
+    await expect(createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport })
+      .setJourneys({ territory: "HU", excludedTrackIds: [] }))
+      .rejects.toMatchObject({ status: 422, code: "no_eligible_tracks", message: "No eligible tracks.", traceId: "journey-trace" });
+    expect(transport).toHaveBeenCalledOnce();
+  });
   it("reads latest or historical set health and preserves unknown scores and coverage warnings", async () => {
     const result = { setId: "set-1", version: 2, score: 72, grade: "good",
       subScores: [{ name: "harmonic", score: null, weight: 35, explanation: "Missing keys." }],

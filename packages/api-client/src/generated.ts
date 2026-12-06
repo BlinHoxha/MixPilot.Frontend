@@ -335,6 +335,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sets/journeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Sets_Journeys"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sets/generate": {
         parameters: {
             query?: never;
@@ -538,6 +554,7 @@ export interface components {
         GenerateSetRequest: {
             name: string;
             requirements: components["schemas"]["SetRequirementsRequest"];
+            variant?: string | null;
         };
         GroundedAnswerResponse: {
             answer?: string;
@@ -870,6 +887,30 @@ export interface components {
             trackId?: string;
             artist?: string;
             title?: string;
+        };
+        SetJourneyResponse: {
+            variant?: string;
+            label?: string;
+            description?: string;
+            tracks?: components["schemas"]["SetTrackResponse"][];
+            /** Format: int32 */
+            durationSeconds?: number;
+            warnings?: string[];
+            /** Format: int32 */
+            healthScore?: number | null;
+            healthGrade?: string | null;
+            subScores?: components["schemas"]["SetHealthSubScoreResponse"][];
+            /** Format: double */
+            overlapWithBest?: number;
+            notes?: string[];
+        };
+        SetJourneysResponse: {
+            drafts?: components["schemas"]["SetJourneyResponse"][];
+        };
+        SetJourneysResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["SetJourneysResponse"];
+            error?: string | null;
         };
         SetRequirementsRequest: {
             /** Format: int32 */
@@ -3319,6 +3360,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetEligibilityResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Sets_Journeys: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SetRequirementsRequest"];
+                "text/json": components["schemas"]["SetRequirementsRequest"];
+                "application/*+json": components["schemas"]["SetRequirementsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetJourneysResponseCommonResult"];
                 };
             };
             /** @description Request validation failed */

@@ -226,6 +226,8 @@ export function createMixPilotApi(options: {
       })),
     setEligibility: (body: SetRequirements, signal?: AbortSignal) =>
       read(client.POST("/api/v1/sets/eligibility", { body, signal })),
+    setJourneys: (body: SetRequirements, signal?: AbortSignal) =>
+      read(client.POST("/api/v1/sets/journeys", { body, signal })),
     deleteSet: async (id: string, expectedRevision: number) => {
       await client.DELETE("/api/v1/sets/{id}", {
         params: { ...path(id), query: { expectedRevision } },

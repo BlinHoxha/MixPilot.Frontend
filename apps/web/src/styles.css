@@ -1314,6 +1314,18 @@ footer {
   border-radius: 8px;
   overflow-wrap: anywhere;
 }
+.compare-journeys { align-self: end; margin: 23px 0 16px; min-height: 42px; }
+.journey-options { margin: 24px 0; }
+.journey-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.journey-card { min-width: 0; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow-wrap: anywhere; }
+.journey-card h3 { margin-top: 0; }
+.journey-card p, .journey-card li { font-size: 13px; line-height: 1.6; }
+.journey-health { color: #c7a1ff; font-weight: 700; }
+.journey-energy { display: block; width: 100%; height: 64px; color: #4de0cc; }
+.journey-card summary { cursor: pointer; margin: 16px 0; }
+.journey-card ol, .journey-card ul { padding-left: 20px; }
+.journey-card > button { margin-top: 16px; width: 100%; }
+@media (max-width: 950px) { .journey-grid { grid-template-columns: 1fr; } }
 .set-deletion {
   margin: 12px 0;
 }
