@@ -223,6 +223,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sets/{id}/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Sets_Health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sets/{id}/export": {
         parameters: {
             query?: never;
@@ -682,6 +698,75 @@ export interface components {
             prompt: string;
             territory: string;
         };
+        SetHealthResponse: {
+            /** Format: uuid */
+            setId?: string;
+            /** Format: int32 */
+            version?: number;
+            /** Format: int32 */
+            score?: number | null;
+            grade?: string | null;
+            weights?: components["schemas"]["SetHealthWeightsResponse"];
+            subScores?: components["schemas"]["SetHealthSubScoreResponse"][];
+            transitions?: components["schemas"]["SetHealthTransitionResponse"][];
+            warnings?: string[];
+            tracks?: components["schemas"]["SetHealthTrackResponse"][];
+        };
+        SetHealthResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["SetHealthResponse"];
+            error?: string | null;
+        };
+        SetHealthSubScoreResponse: {
+            name?: string;
+            /** Format: int32 */
+            score?: number | null;
+            /** Format: int32 */
+            weight?: number;
+            explanation?: string;
+        };
+        SetHealthTrackResponse: {
+            /** Format: int32 */
+            position?: number;
+            /** Format: uuid */
+            trackId?: string;
+            /** Format: int32 */
+            energy?: number | null;
+            /** Format: double */
+            targetEnergy?: number;
+        };
+        SetHealthTransitionResponse: {
+            /** Format: int32 */
+            position?: number;
+            /** Format: uuid */
+            fromTrackId?: string;
+            /** Format: uuid */
+            toTrackId?: string;
+            fromKey?: string | null;
+            toKey?: string | null;
+            /** Format: double */
+            harmonic?: number | null;
+            keyReason?: string;
+            /** Format: double */
+            bpmDelta?: number | null;
+            /** Format: double */
+            bpm?: number | null;
+            /** Format: int32 */
+            energyDelta?: number | null;
+            /** Format: double */
+            transition?: number;
+            flags?: string[];
+        };
+        SetHealthWeightsResponse: {
+            /** Format: int32 */
+            harmonic?: number;
+            /** Format: int32 */
+            energy?: number;
+            /** Format: int32 */
+            bpm?: number;
+            /** Format: int32 */
+            diversity?: number;
+        };
         SetIntentResponse: {
             requirements?: components["schemas"]["SetRequirementsRequest"];
             assumptions?: string[];
@@ -717,6 +802,10 @@ export interface components {
             /** Format: double */
             durationFit?: number;
             reasons?: string[];
+            /** Format: int32 */
+            healthScore?: number | null;
+            /** Format: int32 */
+            healthDelta?: number | null;
         };
         SetAlternativesResponse: {
             /** Format: uuid */
@@ -2616,6 +2705,93 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Sets_Health: {
+        parameters: {
+            query?: {
+                version?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetHealthResponseCommonResult"];
+                };
             };
             /** @description Request validation failed */
             400: {

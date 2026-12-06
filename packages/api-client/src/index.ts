@@ -11,6 +11,7 @@ export type CreateSetGenerationJobRequest = Schema["CreateSetGenerationJobReques
 export type SetGenerationJob = Schema["SetGenerationJobResponse"];
 export type SetVersion = Schema["SetVersionResponse"];
 export type SetAlternative = Schema["SetAlternativeResponse"];
+export type SetHealth = Schema["SetHealthResponse"];
 export type SetExport = Schema["SetExportResponse"];
 export type SetExportFormat = Schema["SetExportFormat"];
 export type SetRequirements = Schema["SetRequirementsRequest"];
@@ -218,6 +219,11 @@ export function createMixPilotApi(options: {
       ),
     set: (id: string, signal?: AbortSignal) =>
       read(client.GET("/api/v1/sets/{id}", { params: path(id), signal })),
+    setHealth: (id: string, version?: number, signal?: AbortSignal) =>
+      read(client.GET("/api/v1/sets/{id}/health", {
+        params: { ...path(id), query: version == null ? undefined : { version } },
+        signal,
+      })),
     setEligibility: (body: SetRequirements, signal?: AbortSignal) =>
       read(client.POST("/api/v1/sets/eligibility", { body, signal })),
     deleteSet: async (id: string, expectedRevision: number) => {

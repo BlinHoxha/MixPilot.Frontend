@@ -13,6 +13,42 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 describe("shared API transport", () => {
+  it("reads latest or historical set health and preserves unknown scores and coverage warnings", async () => {
+    const result = { setId: "set-1", version: 2, score: 72, grade: "good",
+      subScores: [{ name: "harmonic", score: null, weight: 35, explanation: "Missing keys." }],
+      warnings: ["No usable keys."], transitions: [], tracks: [] };
+    const transport = vi.fn<typeof fetch>(async (input) => {
+      const request = input as Request;
+      expect(request.method).toBe("GET");
+      expect(new URL(request.url).pathname).toBe("/api/v1/sets/set-1/health");
+      return json({ succeeded: true, data: result });
+    });
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport });
+    await expect(api.setHealth("set-1")).resolves.toEqual(result);
+    await expect(api.setHealth("set-1", 1)).resolves.toEqual(result);
+    expect(new URL((transport.mock.calls[0]![0] as Request).url).search).toBe("");
+    expect(new URL((transport.mock.calls[1]![0] as Request).url).search).toBe("?version=1");
+  });
+  it("cancels a health request through the caller signal", async () => {
+    const controller = new AbortController();
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: async (input) =>
+      new Promise((_resolve, reject) => {
+        const signal = (input as Request).signal;
+        const abort = () => reject(new DOMException("Cancelled", "AbortError"));
+        signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) abort();
+      }),
+    });
+    const pending = api.setHealth("set-1", undefined, controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
+  it("preserves health ProblemDetails without retrying", async () => {
+    const transport = vi.fn<typeof fetch>(async () => json({ code: "not_found", detail: "Unknown version.", traceId: "health-trace" }, 404));
+    await expect(createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport })
+      .setHealth("set-1", 9)).rejects.toMatchObject({ status: 404, code: "not_found", message: "Unknown version.", traceId: "health-trace" });
+    expect(transport).toHaveBeenCalledOnce();
+  });
   it("posts eligibility requirements and unwraps cumulative filter counts", async () => {
     const requirements = { durationSeconds: 3600, minBpm: 120, maxBpm: 126,
       mood: "Deep", hasVocals: false, territory: "HU", excludedTrackIds: ["track-2"] };

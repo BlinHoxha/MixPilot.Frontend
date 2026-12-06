@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { ApiError } from "@mixpilot/api-client";
-import type { DjSet, components } from "@mixpilot/api-client";
+import type { DjSet, SetHealth, components } from "@mixpilot/api-client";
 import { duration, setInput } from "@mixpilot/shared";
 import { useSession } from "../../core/session";
 import { SetExplanation } from "./SetExplanation";
@@ -22,6 +22,8 @@ import { ExportControls } from "./ExportControls";
 import { AlternativesPanel } from "./AlternativesPanel";
 import { EligibilityPanel } from "./EligibilityPanel";
 import { DeleteSetButton } from "./DeleteSetButton";
+import { SetHealthPanel } from "./SetHealthPanel";
+import { energyCurveLabels } from "./health";
 import { Artwork, Empty, Failure, Field, Loading } from "../../components/ui";
 type SetTrack = components["schemas"]["SetTrackResponse"];
 type Requirements = components["schemas"]["SetRequirementsRequest"];
@@ -324,6 +326,12 @@ function SetEditor({
   const alternativesEnabled = !!capabilities.data?.enabledFeatures?.includes("setAlternatives");
   const exportEnabled = !!capabilities.data?.enabledFeatures?.includes("djSoftwareExport");
   const deletionEnabled = !!capabilities.data?.enabledFeatures?.includes("setDeletion");
+  const healthEnabled = !!capabilities.data?.enabledFeatures?.includes("setHealth");
+  const health = useQuery({
+    queryKey: [identity, "set-health", value.id, value.revision, history],
+    queryFn: ({ signal }) => api.setHealth(value.id!, history, signal),
+    enabled: healthEnabled,
+  });
   const approving = useIsMutating({ mutationKey: [identity, "approve-set-version", value.id] }) > 0;
   const deleting = useIsMutating({ mutationKey: [identity, "delete-set", value.id] }) > 0;
   const exporting = useIsMutating({ mutationKey: [identity, "export-set", value.id] }) > 0;
@@ -380,6 +388,9 @@ function SetEditor({
   const suggestionsHint = history != null ? "View the latest version to get suggestions"
     : changed ? "Save or discard changes to get suggestions"
     : busy ? "Wait for the set to finish saving or regenerating" : "";
+  const healthData = healthEnabled && !health.error && health.data?.setId === value.id
+    && health.data?.version === (history ?? value.version) ? health.data : undefined;
+  const suggest = (index: number) => { setActive(index); setSuggesting({ index, tracks }); };
   const move = (index: number, step: number) =>
     setTracks((previous) => {
       const next = [...previous];
@@ -440,6 +451,9 @@ function SetEditor({
           onDeleted={() => navigate("/sets")} />}
         <Failure error={historical.error} />
         {history != null && historical.isPending && <Loading />}
+        {healthEnabled && <SetHealthPanel data={healthData} error={health.error} pending={health.isPending}
+          retry={() => void health.refetch()} changed={changed} tracks={displayed}
+          suggestionsHint={suggestionsHint} alternativesEnabled={alternativesEnabled} suggest={suggest} />}
         <div className="tabs" role="tablist" aria-label="Set analysis">
           {[
             ["preview", "Set preview"],
@@ -552,7 +566,7 @@ function SetEditor({
                           aria-label={`Suggest alternatives for ${t.title}`}
                           title={suggestionsHint || (t.isLocked ? "Unlock this track to get suggestions" : "Suggest alternatives")}
                           disabled={!!suggestionsHint || !!t.isLocked}
-                          onClick={() => { setActive(i); setSuggesting({ index: i, tracks }); }}
+                          onClick={() => suggest(i)}
                         ><Sparkles size={14} /></button>}
                         {history == null && (
                           <>
@@ -610,7 +624,8 @@ function SetEditor({
             </table>
           </div>
         ) : (
-          <MetadataChart tracks={displayed} kind={tab} />
+          <MetadataChart tracks={displayed} kind={tab} health={changed ? undefined : healthData}
+            curve={(history != null ? historical.data?.requirements : value.requirements)?.energyCurve} />
         )}
         {history == null && (
           <div className="add-track">
@@ -727,7 +742,10 @@ function SetEditor({
     </div>
   );
 }
-function MetadataChart({ tracks, kind }: { tracks: SetTrack[]; kind: string }) {
+function MetadataChart({ tracks, kind, health, curve }: {
+  tracks: SetTrack[]; kind: string; health?: SetHealth;
+  curve?: components["schemas"]["SetRequirementsRequest"]["energyCurve"];
+}) {
   if (kind === "key")
     return (
       <div className="key-flow">
@@ -744,16 +762,21 @@ function MetadataChart({ tracks, kind }: { tracks: SetTrack[]; kind: string }) {
   const known = values.filter((v): v is number => v != null);
   const min = kind === "energy" ? 0 : Math.min(...known) - 2;
   const max = kind === "energy" ? 10 : Math.max(...known) + 2;
+  const targets = kind === "energy" && health?.tracks?.length === tracks.length
+    ? tracks.map((track) => health.tracks!.find((target) => target.trackId === track.trackId && target.position === track.position)?.targetEnergy)
+    : [];
+  const overlay = targets.length > 0 && targets.every((target) => target != null);
   return (
     <figure className="chart">
       <figcaption>
         {kind === "energy" ? "Energy" : "BPM"} across the set · metadata values
       </figcaption>
-      {known.length > 0 ? (
+      {overlay && <p className="target-legend">Target: {energyCurveLabels[curve ?? "gradualBuild"]}</p>}
+      {known.length > 0 || overlay ? (
         <svg
           viewBox="0 0 600 200"
           role="img"
-          aria-label={`${kind} across the set; exact values are listed below`}
+          aria-label={`${kind} across the set; exact values${overlay ? " and target energies" : ""} are listed below`}
         >
           <line x1="20" y1="180" x2="580" y2="180" stroke="#334155" />
           {values.map((v, i) =>
@@ -776,6 +799,8 @@ function MetadataChart({ tracks, kind }: { tracks: SetTrack[]; kind: string }) {
               </g>
             ),
           )}
+          {overlay && <polyline className="target-energy" fill="none" stroke="#4de0cc" strokeWidth="3" strokeDasharray="8 5"
+            points={targets.map((target, i) => `${20 + (i * 560) / Math.max(1, values.length - 1)},${180 - (target! / 10) * 150}`).join(" ")} />}
         </svg>
       ) : (
         <p>No values recorded.</p>
@@ -784,6 +809,7 @@ function MetadataChart({ tracks, kind }: { tracks: SetTrack[]; kind: string }) {
         {tracks.map((t, i) => (
           <li key={t.trackId}>
             {t.title}: {values[i] ?? "Unknown"}
+            {overlay && ` · Target energy ${targets[i]}`}
           </li>
         ))}
       </ol>
