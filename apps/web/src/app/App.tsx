@@ -19,6 +19,8 @@ import {
   WandSparkles,
 } from "lucide-react";
 import { useSession } from "../core/session";
+import { useCapabilities } from "../features/sets/useCapabilities";
+import { LivePage } from "../features/live/LivePage";
 import { LibraryPage } from "../features/library/LibraryPage";
 import { SetBuilderPage } from "../features/sets/SetBuilderPage";
 import { PlaylistDetailPage } from "../features/workspace/PlaylistDetailPage";
@@ -32,6 +34,7 @@ import {
 const navigation = [
   { to: "/", label: "Home", icon: Home },
   { to: "/builder", label: "AI Set Builder", icon: WandSparkles },
+  { to: "/live", label: "Live", icon: AudioLines },
   { to: "/library", label: "My Library", icon: Library },
   { to: "/playlists", label: "Playlists", icon: ListMusic },
   { to: "/sets", label: "Saved sets", icon: Sparkles },
@@ -60,6 +63,7 @@ export class ErrorBoundary extends Component<
 }
 function Shell() {
   const { name, identity, signOut } = useSession();
+  const capabilities = useCapabilities();
   return (
     <>
       <a className="skip-link" href="#main">
@@ -75,7 +79,7 @@ function Shell() {
           </NavLink>
           <span className="nav-label">WORKSPACE</span>
           <nav aria-label="Main navigation">
-            {navigation.map((item) => (
+            {navigation.filter((item) => item.to !== "/live" || capabilities.data?.enabledFeatures?.includes("liveNextTrack")).map((item) => (
               <NavLink key={item.to} to={item.to} end={item.to === "/"}>
                 <item.icon size={19} />
                 {item.label}
@@ -116,6 +120,7 @@ function Shell() {
             <Routes>
               <Route path="/" element={<DashboardPage />} />
               <Route path="/library" element={<LibraryPage />} />
+              <Route path="/live" element={<LivePage />} />
               <Route path="/builder" element={<SetBuilderPage />} />
               <Route path="/builder/:id" element={<SetBuilderPage />} />
               <Route path="/sets" element={<SavedSetsPage />} />

@@ -127,6 +127,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Live_Next"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/profile": {
         parameters: {
             query?: never;
@@ -576,6 +592,52 @@ export interface components {
         };
         /** @enum {string} */
         OrderDirection: "asc" | "desc";
+        LiveNextItemResponse: {
+            /** Format: uuid */
+            trackId?: string;
+            artist?: string;
+            title?: string;
+            version?: string;
+            /** Format: int32 */
+            durationSeconds?: number;
+            /** Format: double */
+            bpm?: number | null;
+            musicalKey?: string | null;
+            /** Format: int32 */
+            energy?: number | null;
+            genre?: string;
+            /** Format: double */
+            score?: number;
+            /** Format: double */
+            transition?: number;
+            keyReason?: string;
+            reasons?: string[];
+        };
+        LiveNextRequest: {
+            /** Format: uuid */
+            currentTrackId: string;
+            playedTrackIds: string[];
+            energyDirection: string;
+            /** Format: double */
+            bpmWindow?: number;
+            genre?: string | null;
+            territory: string;
+            /** Format: int32 */
+            limit?: number;
+        };
+        LiveNextResponse: {
+            /** Format: uuid */
+            currentTrackId?: string;
+            energyDirection?: string;
+            /** Format: int32 */
+            eligibleCount?: number;
+            items?: components["schemas"]["LiveNextItemResponse"][];
+        };
+        LiveNextResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["LiveNextResponse"];
+            error?: string | null;
+        };
         /** @enum {string} */
         PlanningMode: "planning" | "mixable";
         ProblemDetails: {
@@ -2027,6 +2089,95 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetGenerationJobResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Live_Next: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LiveNextRequest"];
+                "text/json": components["schemas"]["LiveNextRequest"];
+                "application/*+json": components["schemas"]["LiveNextRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveNextResponseCommonResult"];
                 };
             };
             /** @description Request validation failed */

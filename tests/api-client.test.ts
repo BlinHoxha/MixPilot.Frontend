@@ -13,6 +13,44 @@ const json = (body: unknown, status = 200) =>
     headers: { "Content-Type": "application/json" },
   });
 describe("shared API transport", () => {
+  it("posts a live request without saving, unwraps results and passes auth", async () => {
+    const body = { currentTrackId: "current", playedTrackIds: ["played"], energyDirection: "up", bpmWindow: 4,
+      genre: "House", territory: "HU", limit: 5 };
+    const data = { currentTrackId: "current", energyDirection: "up", eligibleCount: 1,
+      items: [{ trackId: "next", title: "Lift", reasons: ["BPM +1", "Compatible key", "Energy 5 → 6"] }] };
+    const transport = vi.fn<typeof fetch>(async (input) => {
+      const request = input as Request;
+      expect(request.method).toBe("POST");
+      expect(new URL(request.url).pathname).toBe("/api/v1/live/next");
+      expect(request.headers.get("Authorization")).toBe("Bearer test-token");
+      expect(request.headers.get("Idempotency-Key")).toBeNull();
+      expect(await request.json()).toEqual(body);
+      return json({ succeeded: true, data });
+    });
+    await expect(createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport,
+      getAccessToken: async () => "test-token" }).liveNext(body)).resolves.toEqual(data);
+    expect(transport).toHaveBeenCalledOnce();
+  });
+  it.each([400, 404])("preserves live errors (%s) without retrying", async (status) => {
+    const transport = vi.fn<typeof fetch>(async () => json({ code: "not_found", detail: "Track unavailable.", traceId: "live-trace" }, status));
+    await expect(createMixPilotApi({ baseUrl: "https://api.example.test", fetch: transport })
+      .liveNext({ currentTrackId: "current", playedTrackIds: [], energyDirection: "hold", territory: "HU" }))
+      .rejects.toMatchObject({ status, code: "not_found", message: "Track unavailable.", traceId: "live-trace" });
+    expect(transport).toHaveBeenCalledOnce();
+  });
+  it("cancels a live request through the caller signal", async () => {
+    const controller = new AbortController();
+    const api = createMixPilotApi({ baseUrl: "https://api.example.test", fetch: async (input) =>
+      new Promise((_resolve, reject) => {
+        const signal = (input as Request).signal;
+        const abort = () => reject(new DOMException("Cancelled", "AbortError"));
+        signal.addEventListener("abort", abort, { once: true });
+        if (signal.aborted) abort();
+      }) });
+    const pending = api.liveNext({ currentTrackId: "current", playedTrackIds: [], energyDirection: "hold", territory: "HU" }, controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
   it("previews journeys without saving and sends the chosen variant to synchronous generation", async () => {
     const requirements = { durationSeconds: 3600, minBpm: 120, maxBpm: 126, territory: "HU", excludedTrackIds: [] };
     const drafts = [{ variant: "opening", label: "Different opening", tracks: [], healthScore: null, healthGrade: null,

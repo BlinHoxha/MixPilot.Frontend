@@ -1314,6 +1314,22 @@ footer {
   border-radius: 8px;
   overflow-wrap: anywhere;
 }
+.live-page { max-width: 1000px; }
+.live-card { padding: 20px; margin: 16px 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow-wrap: anywhere; min-width: 0; }
+.live-card button { min-height: 48px; }
+.live-current { margin: 20px 0; border-left: 3px solid var(--accent); padding-left: 16px; }
+.live-current h3 { font-size: 24px; }
+.live-picker { list-style: none; padding: 0; max-height: 300px; overflow-y: auto; }
+.live-picker button { width: 100%; justify-content: start; margin: 4px 0; text-align: left; }
+.live-directions { display: flex; flex-wrap: wrap; gap: 8px; }
+.live-directions button { flex: 1; }
+.live-directions button[aria-pressed="true"] { background: #6338b4; border-color: #c7a1ff; }
+.live-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.live-fields input { width: 100%; }
+.live-suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.live-suggestions .live-card { margin: 0; }
+.live-suggestions .primary { width: 100%; margin-top: 12px; }
+@media (max-width: 700px) { .live-fields, .live-suggestions { grid-template-columns: 1fr; } .live-card { padding: 16px; } }
 .compare-journeys { align-self: end; margin: 23px 0 16px; min-height: 42px; }
 .journey-options { margin: 24px 0; }
 .journey-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }

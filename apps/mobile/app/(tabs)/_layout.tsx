@@ -13,6 +13,7 @@ export default function TabLayout() {
     >
       <Tabs.Screen name="index" options={{ title: "Library" }} />
       <Tabs.Screen name="sets" options={{ title: "Saved sets" }} />
+      <Tabs.Screen name="live" options={{ title: "Live" }} />
     </Tabs>
   );
 }

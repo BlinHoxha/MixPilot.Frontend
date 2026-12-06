@@ -3,6 +3,8 @@ import type { components, paths } from "./generated";
 export type { components, paths } from "./generated";
 type Schema = components["schemas"];
 export type Track = Schema["TrackResponse"];
+export type LiveNextRequest = Schema["LiveNextRequest"];
+export type LiveNextItem = Schema["LiveNextItemResponse"];
 export type DjSet = Schema["SetResponse"];
 export type Collection = Schema["CollectionResponse"];
 export type SetIntentRequest = Schema["SetIntentRequest"];
@@ -147,6 +149,8 @@ export function createMixPilotApi(options: {
   return {
     capabilities: (signal?: AbortSignal) =>
       read(client.GET("/api/v1/capabilities", { signal })),
+    liveNext: (body: LiveNextRequest, signal?: AbortSignal) =>
+      read(client.POST("/api/v1/live/next", { body, signal })),
     tracks: (query: TrackQuery = {}, signal?: AbortSignal) =>
       read(
         client.GET("/api/v1/tracks", {
