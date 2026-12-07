@@ -1,5 +1,6 @@
 import { z } from "zod";
-export * from "./live";
+export * as live from "./live";
+export type { LiveSession, TrackRef } from "./live";
 
 export function duration(seconds: number | null | undefined) {
   if (seconds == null) return "Unknown";

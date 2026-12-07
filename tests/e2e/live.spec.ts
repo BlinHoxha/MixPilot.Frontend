@@ -9,7 +9,7 @@ const now = (page: Page) => page.getByRole("region", { name: "Now playing", exac
 const played = (page: Page) => page.getByRole("region", { name: "Played tracks", exact: true });
 const card = (page: Page) => page.getByRole("article", { name: "Lift", exact: true });
 async function mockApi(page: Page, features = ["liveNextTrack"]) {
-  const state = { requests: [] as LiveNextRequest[], searches: [] as string[], empty: false, missing: false };
+  const state = { requests: [] as LiveNextRequest[], searches: [] as string[], empty: false, missing: false, directionFallback: false };
   await page.route("http://localhost:5290/api/v1/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -24,6 +24,7 @@ async function mockApi(page: Page, features = ["liveNextTrack"]) {
       state.requests.push(body);
       if (state.missing) return route.fulfill({ status: 404, json: { code: "not_found", detail: "Current track no longer exists." } });
       return ok({ currentTrackId: body.currentTrackId, energyDirection: body.energyDirection, eligibleCount: state.empty ? 0 : 1,
+        directionFallback: state.directionFallback,
         items: state.empty || body.currentTrackId === next.trackId ? [] : [next] });
     }
     return route.fulfill({ status: 404, json: { detail: "Unknown fixture route." } });
@@ -86,6 +87,60 @@ test("energy, window, genre and territory change the full request", async ({ pag
   await expect(page.getByRole("textbox", { name: "Territory", exact: true })).toHaveValue("DE");
   await expect.poll(() => state.requests.at(-1)?.territory).toBe("DE");
 });
+for (const [direction, button, fallback, notice] of [
+  ["up", "Energy up", true, "No higher-energy track fits — showing the best transitions instead."],
+  ["down", "Energy down", true, "No lower-energy track fits — showing the best transitions instead."],
+  ["up", "Energy up", false, undefined],
+  ["down", "Energy down", false, undefined],
+  ["hold", "Hold energy", true, undefined],
+  ["hold", "Hold energy", false, undefined],
+] as const) {
+  test(`live ${direction} with directionFallback ${fallback} ${notice ? "shows" : "hides"} the fallback notice`, async ({ page }) => {
+    const state = await mockApi(page);
+    state.directionFallback = fallback;
+    await pick(page);
+    await expect(card(page)).toBeVisible();
+    await page.getByRole("button", { name: button, exact: true }).click();
+    await expect.poll(() => state.requests.at(-1)?.energyDirection).toBe(direction);
+    await expect(card(page).getByRole("button", { name: "Play next", exact: true })).toBeEnabled();
+    const status = page.getByRole("status").filter({ hasText: /No (higher|lower)-energy track fits/ });
+    if (notice) await expect(status).toHaveText(notice);
+    else await expect(status).toHaveCount(0);
+    await expect(card(page)).toBeVisible();
+  });
+}
+
+test("live fallback notice follows refreshed suggestions and clears on hold and start over", async ({ page }) => {
+  const state = await mockApi(page);
+  state.directionFallback = true;
+  await pick(page);
+  await expect(card(page)).toBeVisible();
+  await page.getByRole("button", { name: "Energy up", exact: true }).click();
+  const status = page.getByRole("status").filter({ hasText: /No (higher|lower)-energy track fits/ });
+  await expect(status).toHaveText("No higher-energy track fits — showing the best transitions instead.");
+
+  state.directionFallback = false;
+  await page.getByRole("spinbutton", { name: "BPM window", exact: true }).fill("7");
+  await expect.poll(() => state.requests.at(-1)?.bpmWindow).toBe(7);
+  await expect(card(page).getByRole("button", { name: "Play next", exact: true })).toBeEnabled();
+  await expect(status).toHaveCount(0);
+
+  state.directionFallback = true;
+  state.empty = true;
+  await page.getByRole("button", { name: "Energy down", exact: true }).click();
+  await expect(status).toHaveText("No lower-energy track fits — showing the best transitions instead.");
+  await expect(page.getByText("No tracks fit. Widen the BPM window or clear the genre.", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Hold energy", exact: true }).click();
+  await expect.poll(() => state.requests.at(-1)?.energyDirection).toBe("hold");
+  await expect(status).toHaveCount(0);
+  await page.getByRole("button", { name: "Energy down", exact: true }).click();
+  await expect(status).toBeVisible();
+  await now(page).getByRole("button", { name: "Start over", exact: true }).click();
+  await expect(status).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Next tracks", exact: true })).toHaveCount(0);
+});
+
 test("empty live results show advice and eligible count", async ({ page }) => {
   const state = await mockApi(page);
   state.empty = true;

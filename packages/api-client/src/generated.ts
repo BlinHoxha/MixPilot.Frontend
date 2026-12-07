@@ -632,6 +632,7 @@ export interface components {
             /** Format: int32 */
             eligibleCount?: number;
             items?: components["schemas"]["LiveNextItemResponse"][];
+            directionFallback?: boolean;
         };
         LiveNextResponseCommonResult: {
             succeeded?: boolean;

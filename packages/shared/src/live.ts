@@ -15,6 +15,13 @@ export type LiveSession = Readonly<Omit<z.infer<typeof sessionSchema>, "played">
   readonly played: readonly TrackRef[];
 };
 
+export function directionFallbackNotice(direction: string | undefined, fallback: boolean | undefined) {
+  if (!fallback) return undefined;
+  if (direction === "up") return "No higher-energy track fits — showing the best transitions instead.";
+  if (direction === "down") return "No lower-energy track fits — showing the best transitions instead.";
+  return undefined;
+}
+
 export function reset(): LiveSession {
   return { played: [], direction: "hold", bpmWindow: 6, genre: "", territory: "HU" };
 }
