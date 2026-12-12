@@ -1364,6 +1364,27 @@ footer {
   resize: vertical;
 }
 
+.curve-controls { margin: 20px 0; min-width: 0; }
+.curve-controls > .field { max-width: 320px; }
+.curve-editor, .energy-profiles { margin: 16px 0; padding: 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); min-width: 0; }
+.curve-editor fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.curve-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 12px 0; }
+.curve-toolbar button, .curve-controls select, .curve-table button, .curve-table input, .profile-list button { min-height: 44px; }
+.curve-plot { display: block; width: 100%; aspect-ratio: 600 / 240; overflow: visible; touch-action: none; margin: 20px 0; }
+.curve-plot text { fill: var(--muted); font-size: 12px; }
+.curve-plot [role="slider"] { cursor: grab; }
+.curve-plot [role="slider"]:focus { outline: 3px solid #4de0cc; outline-offset: 3px; }
+.curve-table { width: 100%; table-layout: fixed; min-width: 0; }
+.curve-table caption { text-align: left; padding: 12px 0; }
+.curve-table th, .curve-table td { padding: 8px 4px; white-space: normal; }
+.curve-table th:first-child { width: 12%; }
+.curve-table input { width: 100%; min-width: 0; padding: 8px 4px; }
+.curve-table button { width: 100%; padding: 4px; font-size: 12px; }
+.profile-list { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; }
+.profile-list button { overflow-wrap: anywhere; text-align: left; }
+.profile-list [aria-pressed="true"] { border-color: #c8acff; background: #6338b4; }
+@media (max-width: 700px) { .curve-editor, .energy-profiles { padding: 12px; } .curve-editor h2, .energy-profiles h2 { font-size: 20px; } }
+
 .skip-link:not(:focus) {
   width: 1px;
   height: 1px;

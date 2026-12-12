@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams, useBlocker } from "react-router-dom";
 import {
@@ -27,6 +27,8 @@ import { energyCurveLabels } from "./health";
 import { JourneyOptions } from "./JourneyOptions";
 import { sameRequirements } from "./journeys";
 import { Artwork, Empty, Failure, Field, Loading } from "../../components/ui";
+import { CurveControls } from "./curve/CurveControls";
+import { useCurveSource } from "./curve/useCurveSource";
 type SetTrack = components["schemas"]["SetTrackResponse"];
 type Requirements = components["schemas"]["SetRequirementsRequest"];
 type BuilderForm = ReturnType<typeof setInput.parse> & { mood: string; hasVocals: boolean | null };
@@ -48,15 +50,21 @@ export function SetBuilderPage() {
   const { api, identity } = useSession();
   const cache = useQueryClient();
   const [form, setForm] = useState<BuilderForm>(initial);
+  const curve = useCurveSource();
+  const [editorDirty, setEditorDirty] = useState(false);
+  const navigationTarget = useRef<string | undefined>(undefined);
+  const regenerating = useIsMutating({ mutationKey: [identity, "regenerate-set", id] }) > 0;
   const [validation, setValidation] = useState("");
   const [submitted, setSubmitted] = useState<Requirements>();
-  const [comparison, setComparison] = useState<{ requirements: Requirements; data: components["schemas"]["SetJourneysResponse"] }>();
+  const [comparison, setComparison] = useState<{ requirements: Requirements; data: components["schemas"]["SetJourneysResponse"]; profileRevision?: number }>();
   const [submissionKind, setSubmissionKind] = useState<"job" | "generate" | "journeys">();
   const capabilities = useCapabilities();
   const jobsEnabled = !!capabilities.data?.enabledFeatures?.includes("setGenerationJobs");
   const promptEnabled = !!capabilities.data?.enabledFeatures?.includes("promptInterpretation");
   const eligibilityEnabled = !!capabilities.data?.enabledFeatures?.includes("setEligibility");
   const journeysEnabled = !!capabilities.data?.enabledFeatures?.includes("setJourneys");
+  const customEnabled = !!capabilities.data?.enabledFeatures?.includes("customEnergyCurves");
+  const profilesEnabled = !!capabilities.data?.enabledFeatures?.includes("energyProfiles");
   const job = useGenerationJob();
   const result = useQuery({
     queryKey: [identity, "set", id],
@@ -66,6 +74,8 @@ export function SetBuilderPage() {
   useEffect(() => {
     if (result.data?.requirements) {
       const r = result.data.requirements;
+      curve.hydrate(r, result.data.id);
+      navigationTarget.current = undefined;
       setForm({
         name: result.data.name ?? "",
         durationMinutes: (r.durationSeconds ?? 3600) / 60,
@@ -78,11 +88,13 @@ export function SetBuilderPage() {
         energyCurve: r.energyCurve ?? "gradualBuild",
       });
     }
-  }, [result.data]);
+  }, [result.data, curve.hydrate]);
   const generate = useMutation({
     mutationFn: (request: components["schemas"]["GenerateSetRequest"]) => api.generateSet(request),
     onSuccess: async (data) => {
       if (data) {
+        navigationTarget.current = `/builder/${data.id}`;
+        curve.acceptDraft();
         setComparison(undefined);
         cache.setQueryData([identity, "set", data.id], data);
         await cache.invalidateQueries({ queryKey: [identity, "sets"] });
@@ -92,7 +104,7 @@ export function SetBuilderPage() {
   });
   const preview = useMutation({
     mutationFn: (requirements: Requirements) => api.setJourneys(requirements),
-    onSuccess: (data, requirements) => setComparison({ data, requirements }),
+    onSuccess: (data, requirements) => setComparison({ data, requirements, profileRevision: curve.profile?.revision }),
   });
   const requirements: Requirements = {
     durationSeconds: form.durationMinutes * 60,
@@ -105,6 +117,7 @@ export function SetBuilderPage() {
     energyCurve: form.energyCurve,
     mode: "planning",
     excludedTrackIds: [],
+    ...curve.fields,
   };
   const validatedInput = () => {
     const parsed = setInput.safeParse(form);
@@ -112,6 +125,7 @@ export function SetBuilderPage() {
       setValidation(parsed.error.issues.map((issue) => issue.message).join(" "));
       return;
     }
+    if (curve.error) { setValidation(curve.error); return; }
     setValidation("");
     const v = parsed.data;
     const requirements: Requirements = {
@@ -125,10 +139,27 @@ export function SetBuilderPage() {
       energyCurve: v.energyCurve,
       mode: "planning",
       excludedTrackIds: [],
+      ...curve.fields,
     };
     return { name: v.name, requirements };
   };
-  const busy = preview.isPending || generate.isPending || job.isActive;
+  const busy = preview.isPending || generate.isPending || job.isActive || curve.pending || regenerating;
+  const blocker = useBlocker(({ nextLocation }) => {
+    const generatedPath = job.job?.resultSetId ? `/builder/${job.job.resultSetId}` : undefined;
+    return editorDirty || (curve.dirty && nextLocation.pathname !== generatedPath && nextLocation.pathname !== navigationTarget.current);
+  });
+  useEffect(() => {
+    if (blocker.state === "blocked") {
+      if (window.confirm("Leave this builder and discard unsaved changes?")) blocker.proceed();
+      else blocker.reset();
+    }
+  }, [blocker]);
+  useEffect(() => {
+    if (!curve.dirty && !editorDirty) return;
+    const prevent = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
+    window.addEventListener("beforeunload", prevent);
+    return () => window.removeEventListener("beforeunload", prevent);
+  }, [curve.dirty, editorDirty]);
   const submit = () => {
     const request = validatedInput();
     if (!request || busy) return;
@@ -149,7 +180,10 @@ export function SetBuilderPage() {
     setSubmissionKind("journeys");
     preview.mutate(request.requirements);
   };
-  const stale = !!comparison && !sameRequirements(requirements, comparison.requirements);
+  const stale = !!comparison && (!sameRequirements(requirements, comparison.requirements)
+    || JSON.stringify(requirements.energyTargets) !== JSON.stringify(comparison.requirements.energyTargets)
+    || requirements.energyProfileId !== comparison.requirements.energyProfileId || !!curve.error
+    || (requirements.energyProfileId != null && comparison.profileRevision !== curve.profile?.revision));
   const saveJourney = (variant: string) => {
     const request = validatedInput();
     if (!request || !comparison || stale || busy) return;
@@ -158,6 +192,16 @@ export function SetBuilderPage() {
     generate.mutate({ name: request.name, requirements: comparison.requirements, variant });
   };
   const submissionError = submissionKind === "journeys" ? preview.error : generate.error;
+  const profileError = submissionKind === "job" ? job.error : submissionError;
+  const handledProfileError = useRef<unknown>(null);
+  useEffect(() => {
+    if (handledProfileError.current === profileError) return;
+    handledProfileError.current = profileError;
+    if (curve.source === "profile" && curve.profile && profileError instanceof ApiError && profileError.status === 404) {
+      curve.clearProfile();
+      void cache.invalidateQueries({ queryKey: [identity, "energy-profiles"] });
+    }
+  }, [profileError, curve.source, curve.profile, curve.clearProfile, cache, identity]);
   const noEligibleTracks = submissionKind === "job" ? job.noEligibleTracks
     : submissionError instanceof ApiError && submissionError.status === 422 && submissionError.code === "no_eligible_tracks";
   return (
@@ -299,6 +343,8 @@ export function SetBuilderPage() {
           {preview.isPending ? "Comparing…" : "Compare 3 journeys"}
         </button>}
       </form>
+      <CurveControls curve={curve} customEnabled={customEnabled} profilesEnabled={profilesEnabled} busy={busy}
+        presetChanged={(energyCurve) => setForm((current) => ({ ...current, energyCurve }))} />
       <p className="muted caption">
         Track selection uses BPM, key, energy and your constraints. Generating a
         set saves its first version.
@@ -312,6 +358,11 @@ export function SetBuilderPage() {
       <Failure error={preview.error} />
       <Failure error={job.error} />
       {eligibilityEnabled && noEligibleTracks && submitted && <EligibilityPanel requirements={submitted}
+        profileUnavailable={() => {
+          if (curve.profile?.id === submitted.energyProfileId) {
+            curve.clearProfile(); void cache.invalidateQueries({ queryKey: [identity, "energy-profiles"] });
+          }
+        }}
         clear={(filter) => setForm((current) => ({ ...current, [filter === "vocals" ? "hasVocals" : filter]: filter === "vocals" ? null : "" }))} />}
       {journeysEnabled && comparison && <JourneyOptions drafts={comparison.data.drafts ?? []} stale={stale}
         busy={busy} saving={generate.isPending ? generate.variables?.variant : undefined} save={saveJourney} />}
@@ -330,7 +381,11 @@ export function SetBuilderPage() {
           key={`${result.data.id}:${result.data.revision}`}
           value={result.data}
           requirements={requirements}
-          generating={generate.isPending || job.isActive}
+          generating={busy}
+          curveError={curve.error}
+          dirtyChanged={setEditorDirty}
+          curveSaved={curve.acceptDraft}
+          profileUnavailable={() => { curve.clearProfile(); void cache.invalidateQueries({ queryKey: [identity, "energy-profiles"] }); }}
           reload={() => void result.refetch()}
         />
       ) : (
@@ -349,11 +404,19 @@ function SetEditor({
   value,
   requirements,
   generating,
+  curveError,
+  dirtyChanged,
+  curveSaved,
+  profileUnavailable,
   reload,
 }: {
   value: DjSet;
   requirements: Requirements;
   generating: boolean;
+  curveError: string;
+  dirtyChanged: (dirty: boolean) => void;
+  curveSaved: () => void;
+  profileUnavailable: () => void;
   reload: () => void;
 }) {
   const { api, identity } = useSession();
@@ -393,14 +456,10 @@ function SetEditor({
     enabled: search.length >= 2,
   });
   const changed = JSON.stringify(tracks) !== JSON.stringify(value.tracks ?? []);
-  const blocker = useBlocker(changed);
   useEffect(() => {
-    if (blocker.state === "blocked") {
-      if (window.confirm("Leave this set and discard unsaved changes?"))
-        blocker.proceed();
-      else blocker.reset();
-    }
-  }, [blocker]);
+    dirtyChanged(changed);
+    return () => dirtyChanged(false);
+  }, [changed, dirtyChanged]);
   const accept = async (updated: DjSet) => {
     cache.setQueryData([identity, "set", value.id], updated);
     await Promise.all([
@@ -418,12 +477,16 @@ function SetEditor({
     onSuccess: accept,
   });
   const regenerate = useMutation({
+    mutationKey: [identity, "regenerate-set", value.id],
     mutationFn: () =>
       api.regenerateSet(value.id!, {
         expectedRevision: value.revision!,
         requirements,
       }),
-    onSuccess: accept,
+    onSuccess: async (updated) => { curveSaved(); await accept(updated); },
+    onError: (error) => {
+      if (requirements.energyProfileId && error instanceof ApiError && error.status === 404) profileUnavailable();
+    },
   });
   const busy = save.isPending || regenerate.isPending || approving || deleting || exporting || generating;
   const displayed = history != null ? (historical.data?.tracks ?? []) : tracks;
@@ -442,14 +505,6 @@ function SetEditor({
       [next[index], next[target]] = [next[target]!, next[index]!];
       return next;
     });
-  useEffect(() => {
-    if (!changed) return;
-    const guard = (event: BeforeUnloadEvent) => {
-      event.preventDefault();
-    };
-    window.addEventListener("beforeunload", guard);
-    return () => window.removeEventListener("beforeunload", guard);
-  }, [changed]);
   return (
     <div className="builder-layout">
       <section className="set-main">
@@ -533,6 +588,7 @@ function SetEditor({
             <button
               disabled={
                 changed ||
+                !!curveError ||
                 busy ||
                 !setInput.safeParse({
                   name: value.name,
@@ -668,7 +724,8 @@ function SetEditor({
           </div>
         ) : (
           <MetadataChart tracks={displayed} kind={tab} health={changed ? undefined : healthData}
-            curve={(history != null ? historical.data?.requirements : value.requirements)?.energyCurve} />
+            curve={(history != null ? historical.data?.requirements : value.requirements)?.energyCurve}
+            energyTargets={(history != null ? historical.data?.requirements : value.requirements)?.energyTargets} />
         )}
         {history == null && (
           <div className="add-track">
@@ -785,9 +842,10 @@ function SetEditor({
     </div>
   );
 }
-function MetadataChart({ tracks, kind, health, curve }: {
+function MetadataChart({ tracks, kind, health, curve, energyTargets }: {
   tracks: SetTrack[]; kind: string; health?: SetHealth;
   curve?: components["schemas"]["SetRequirementsRequest"]["energyCurve"];
+  energyTargets?: components["schemas"]["SetRequirementsRequest"]["energyTargets"];
 }) {
   if (kind === "key")
     return (
@@ -814,8 +872,8 @@ function MetadataChart({ tracks, kind, health, curve }: {
       <figcaption>
         {kind === "energy" ? "Energy" : "BPM"} across the set · metadata values
       </figcaption>
-      {overlay && <p className="target-legend">Target: {energyCurveLabels[curve ?? "gradualBuild"]}</p>}
-      {known.length > 0 || overlay ? (
+      {(overlay || (kind === "energy" && !!energyTargets?.length)) && <p className="target-legend">Target: {energyTargets?.length ? "Custom journey" : energyCurveLabels[curve ?? "gradualBuild"]}</p>}
+      {known.length > 0 || overlay || (kind === "energy" && !!energyTargets?.length) ? (
         <svg
           viewBox="0 0 600 200"
           role="img"
@@ -842,7 +900,8 @@ function MetadataChart({ tracks, kind, health, curve }: {
               </g>
             ),
           )}
-          {overlay && <polyline className="target-energy" fill="none" stroke="#4de0cc" strokeWidth="3" strokeDasharray="8 5"
+          {kind === "energy" && !!energyTargets?.length ? <polyline className="target-energy" aria-label="Custom journey" fill="none" stroke="#4de0cc" strokeWidth="3" strokeDasharray="8 5"
+            points={energyTargets.map((point) => `${20 + (point.at ?? 0) * 560},${180 - (point.energy ?? 0) / 10 * 150}`).join(" ")} /> : overlay && <polyline className="target-energy" fill="none" stroke="#4de0cc" strokeWidth="3" strokeDasharray="8 5"
             points={targets.map((target, i) => `${20 + (i * 560) / Math.max(1, values.length - 1)},${180 - (target! / 10) * 150}`).join(" ")} />}
         </svg>
       ) : (

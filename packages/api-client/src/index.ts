@@ -18,6 +18,11 @@ export type SetExport = Schema["SetExportResponse"];
 export type SetExportFormat = Schema["SetExportFormat"];
 export type SetRequirements = Schema["SetRequirementsRequest"];
 export type TrackWrite = Schema["CreateTrackRequest"];
+export type EnergyPoint = Schema["EnergyPointRequest"];
+export type EnergyCurvePreset = Schema["EnergyCurvePresetResponse"];
+export type EnergyProfile = Schema["EnergyProfileResponse"];
+export type SaveEnergyProfile = Schema["SaveEnergyProfileRequest"];
+export type DuplicateEnergyProfile = Schema["DuplicateEnergyProfileRequest"];
 type GeneratedTrackQuery = NonNullable<
   paths["/api/v1/tracks"]["get"]["parameters"]["query"]
 >;
@@ -147,6 +152,29 @@ export function createMixPilotApi(options: {
   }
   const path = (id: string) => ({ path: { id } });
   return {
+    energyCurvePresets: (signal?: AbortSignal) =>
+      read(client.GET("/api/v1/energy-curves/presets", { signal })),
+    energyProfiles: (pageNumber = 1, signal?: AbortSignal) =>
+      read(client.GET("/api/v1/energy-profiles", {
+        params: { query: { PageNumber: pageNumber, PageSize: 20 } }, signal,
+      })),
+    energyProfile: (id: string, signal?: AbortSignal) =>
+      read(client.GET("/api/v1/energy-profiles/{id}", { params: path(id), signal })),
+    createEnergyProfile: (body: SaveEnergyProfile, idempotencyKey: string = crypto.randomUUID()) =>
+      read(client.POST("/api/v1/energy-profiles", {
+        body, params: { header: { "Idempotency-Key": idempotencyKey } },
+      })),
+    updateEnergyProfile: (id: string, body: SaveEnergyProfile) =>
+      read(client.PUT("/api/v1/energy-profiles/{id}", { params: path(id), body })),
+    duplicateEnergyProfile: (id: string, body: DuplicateEnergyProfile, idempotencyKey: string = crypto.randomUUID()) =>
+      read(client.POST("/api/v1/energy-profiles/{id}/duplicate", {
+        body, params: { ...path(id), header: { "Idempotency-Key": idempotencyKey } },
+      })),
+    deleteEnergyProfile: async (id: string, expectedRevision: number) => {
+      await client.DELETE("/api/v1/energy-profiles/{id}", {
+        params: { ...path(id), query: { expectedRevision } },
+      });
+    },
     capabilities: (signal?: AbortSignal) =>
       read(client.GET("/api/v1/capabilities", { signal })),
     liveNext: (body: LiveNextRequest, signal?: AbortSignal) =>

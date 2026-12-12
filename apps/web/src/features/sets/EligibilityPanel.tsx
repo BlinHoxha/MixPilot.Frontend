@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
+import { ApiError } from "@mixpilot/api-client";
 import type { SetRequirements } from "@mixpilot/api-client";
 import { useSession } from "../../core/session";
 import { Failure, Loading } from "../../components/ui";
 
-export function EligibilityPanel({ requirements, clear }: {
+export function EligibilityPanel({ requirements, clear, profileUnavailable }: {
   requirements: SetRequirements;
+  profileUnavailable?: () => void;
   clear: (filter: "genre" | "mood" | "vocals") => void;
 }) {
   const { api, identity } = useSession();
@@ -14,6 +17,12 @@ export function EligibilityPanel({ requirements, clear }: {
     staleTime: 0,
   });
   const data = query.data;
+  const handled = useRef<unknown>(null);
+  useEffect(() => {
+    if (handled.current === query.error) return;
+    handled.current = query.error;
+    if (requirements.energyProfileId && query.error instanceof ApiError && query.error.status === 404) profileUnavailable?.();
+  }, [query.error, requirements.energyProfileId, profileUnavailable]);
   const blocking = data?.blockingFilter;
   const clearable = blocking === "genre" || blocking === "mood" || blocking === "vocals" ? blocking : undefined;
   return <section className="eligibility-panel" aria-label="Why no tracks matched">
