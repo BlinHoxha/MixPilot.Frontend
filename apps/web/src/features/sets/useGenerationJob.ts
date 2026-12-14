@@ -4,12 +4,14 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ApiError, jobErrorMessage } from "@mixpilot/api-client";
 import type { SetGenerationJob, SetRequirements } from "@mixpilot/api-client";
 import { useSession } from "../../core/session";
+import { useSetWrite } from "./useSetWrite";
 
 const terminal = (status?: string) => status === "succeeded" || status === "failed" || status === "cancelled";
 
-export function useGenerationJob() {
+export function useGenerationJob(beforeOpen: (setId: string) => void) {
   const { api, identity } = useSession();
   const cache = useQueryClient();
+  const write = useSetWrite();
   const navigate = useNavigate();
   const location = useLocation();
   const previousPath = useRef(location.pathname);
@@ -24,9 +26,10 @@ export function useGenerationJob() {
     }
   }, [location.pathname]);
   const submission = useMutation({
+    mutationKey: [...write.key, "generation-job"],
     onMutate: () => { setId(undefined); setNotice(""); },
-    mutationFn: ({ name, requirements }: { name: string; requirements: SetRequirements }) =>
-      api.createSetGenerationJob({ name, requirements }, crypto.randomUUID()),
+    mutationFn: (request: { name?: string; requirements: SetRequirements }) =>
+      api.createSetGenerationJob(request, crypto.randomUUID()),
     onSuccess: (created) => {
       if (!created.id) { setNotice("The API returned a job without an ID."); return; }
       setId(created.id);
@@ -34,6 +37,7 @@ export function useGenerationJob() {
       setTimedOut(false);
       setNotice("");
     },
+    onSettled: write.finish,
   });
   const query = useQuery({
     queryKey: [identity, "job", id],
@@ -54,6 +58,7 @@ export function useGenerationJob() {
   useEffect(() => {
     if (query.data?.status !== "succeeded" || !query.data.resultSetId) return;
     void cache.invalidateQueries({ queryKey: [identity, "sets"] });
+    beforeOpen(query.data.resultSetId);
     navigate(`/builder/${query.data.resultSetId}`);
     setId(undefined);
     submission.reset();
@@ -69,10 +74,13 @@ export function useGenerationJob() {
     },
   });
   const job: SetGenerationJob | undefined = query.data ?? submission.data;
+  const isActive = submission.isPending || (!!id && !timedOut && !terminal(job?.status));
   return {
     job,
-    isActive: submission.isPending || (!!id && !timedOut && !terminal(job?.status)),
-    submit: submission.mutate,
+    isActive,
+    submit: (request: { name?: string; requirements: SetRequirements }) => {
+      return !isActive && write.start(() => submission.mutate(request));
+    },
     cancel: cancellation.mutate,
     canCancel: !!id && (job?.status === "queued" || job?.status === "running"),
     timedOut,

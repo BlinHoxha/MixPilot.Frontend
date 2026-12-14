@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams, useBlocker } from "react-router-dom";
+import { Link, useNavigate, useParams, useBlocker } from "react-router-dom";
 import {
   ArrowDown,
   ArrowUp,
@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { ApiError } from "@mixpilot/api-client";
 import type { DjSet, SetHealth, components } from "@mixpilot/api-client";
-import { duration, setInput } from "@mixpilot/shared";
+import { duration, generationName, setInput, setNameError } from "@mixpilot/shared";
 import { useSession } from "../../core/session";
 import { SetExplanation } from "./SetExplanation";
 import { PromptPreview } from "./PromptPreview";
@@ -29,6 +29,10 @@ import { sameRequirements } from "./journeys";
 import { Artwork, Empty, Failure, Field, Loading } from "../../components/ui";
 import { CurveControls } from "./curve/CurveControls";
 import { useCurveSource } from "./curve/useCurveSource";
+import { RenameSet } from "./RenameSet";
+import { reconcileSet, requirementsChanged } from "./reconcileSet";
+import type { SetSource } from "./reconcileSet";
+import { useSetWrite } from "./useSetWrite";
 type SetTrack = components["schemas"]["SetTrackResponse"];
 type Requirements = components["schemas"]["SetRequirementsRequest"];
 type BuilderForm = ReturnType<typeof setInput.parse> & { mood: string; hasVocals: boolean | null };
@@ -50,10 +54,21 @@ export function SetBuilderPage() {
   const { api, identity } = useSession();
   const cache = useQueryClient();
   const [form, setForm] = useState<BuilderForm>(initial);
+  const nameTyped = useRef(false);
+  const nameHint = useId();
   const curve = useCurveSource();
   const [editorDirty, setEditorDirty] = useState(false);
+  const [editorSet, setEditorSet] = useState<DjSet>();
+  const [externalChange, setExternalChange] = useState(false);
+  const editorView = useRef<{ set?: DjSet; unsaved: boolean; id?: string }>({ unsaved: false });
+  const write = useSetWrite();
   const navigationTarget = useRef<string | undefined>(undefined);
-  const regenerating = useIsMutating({ mutationKey: [identity, "regenerate-set", id] }) > 0;
+  const generationDiscard = useRef(false);
+  const generationStarting = useRef(false);
+  const dirtyChanged = useCallback((dirty: boolean) => {
+    setEditorDirty(dirty);
+    generationDiscard.current = false;
+  }, []);
   const [validation, setValidation] = useState("");
   const [submitted, setSubmitted] = useState<Requirements>();
   const [comparison, setComparison] = useState<{ requirements: Requirements; data: components["schemas"]["SetJourneysResponse"]; profileRevision?: number }>();
@@ -65,19 +80,31 @@ export function SetBuilderPage() {
   const journeysEnabled = !!capabilities.data?.enabledFeatures?.includes("setJourneys");
   const customEnabled = !!capabilities.data?.enabledFeatures?.includes("customEnergyCurves");
   const profilesEnabled = !!capabilities.data?.enabledFeatures?.includes("energyProfiles");
-  const job = useGenerationJob();
+  // Query data retains the last successful response even when a refetch fails.
+  const namingEnabled = !!capabilities.data?.enabledFeatures?.includes("setNaming");
+  // The router still holds the previous blocker when the job hook navigates, so the target goes in a ref first.
+  const job = useGenerationJob((setId) => { navigationTarget.current = `/builder/${setId}`; });
   const result = useQuery({
     queryKey: [identity, "set", id],
     queryFn: ({ signal }) => api.set(id!, signal),
     enabled: !!id,
   });
-  useEffect(() => {
-    if (result.data?.requirements) {
-      const r = result.data.requirements;
-      curve.hydrate(r, result.data.id);
+  const adopt = (incoming: DjSet, source: SetSource = "external", confirmed = false) => {
+    if (editorView.current.id !== incoming.id) return;
+    const current = editorView.current.set?.id === incoming.id ? editorView.current.set : undefined;
+    const next = reconcileSet(current, incoming, editorView.current.unsaved, source, confirmed);
+    if (next.conflict) { setExternalChange(true); return; }
+    setEditorSet(next.set);
+    setExternalChange(false);
+    if (next.clearTracks) setEditorDirty(false);
+    if (next.acceptCurve) curve.acceptDraft();
+    if (next.hydrate && next.set.requirements) {
+      const r = next.set.requirements;
+      curve.hydrate(r, `${next.set.id}:${next.set.version}`);
       navigationTarget.current = undefined;
-      setForm({
-        name: result.data.name ?? "",
+      if (current?.id !== incoming.id) nameTyped.current = false;
+      setForm((previous) => ({
+        name: nameTyped.current ? previous.name : namingEnabled ? "" : next.set.name ?? "",
         durationMinutes: (r.durationSeconds ?? 3600) / 60,
         minBpm: r.minBpm ?? 110,
         maxBpm: r.maxBpm ?? 140,
@@ -86,25 +113,48 @@ export function SetBuilderPage() {
         hasVocals: r.hasVocals ?? null,
         territory: r.territory,
         energyCurve: r.energyCurve ?? "gradualBuild",
-      });
+      }));
     }
-  }, [result.data, curve.hydrate]);
+  };
+  const lastIncoming = useRef<DjSet | undefined>(undefined);
+  useEffect(() => {
+    if (result.data && result.data.id === id && lastIncoming.current !== result.data) {
+      lastIncoming.current = result.data; adopt(result.data);
+    }
+  }, [result.data, id]);
+  useEffect(() => {
+    if (!nameTyped.current) setForm((previous) => ({ ...previous,
+      name: namingEnabled ? "" : editorView.current.set?.name ?? result.data?.name ?? initial.name }));
+  }, [namingEnabled]);
+  const reload = async () => {
+    const latest = await result.refetch();
+    if (!latest.data || editorView.current.id !== latest.data.id) return;
+    const decision = reconcileSet(editorView.current.set, latest.data, editorView.current.unsaved, "reload");
+    if (decision.conflict && !window.confirm("Reload latest data and discard unsaved track, lock, curve and requirement changes?")) return;
+    adopt(latest.data, "reload", true);
+  };
   const generate = useMutation({
+    mutationKey: [...write.key, "generate"],
     mutationFn: (request: components["schemas"]["GenerateSetRequest"]) => api.generateSet(request),
     onSuccess: async (data) => {
       if (data) {
         navigationTarget.current = `/builder/${data.id}`;
         curve.acceptDraft();
+        nameTyped.current = false;
+        if (namingEnabled) setForm((current) => ({ ...current, name: "" }));
         setComparison(undefined);
         cache.setQueryData([identity, "set", data.id], data);
         await cache.invalidateQueries({ queryKey: [identity, "sets"] });
         navigate(`/builder/${data.id}`);
       }
     },
+    onSettled: write.finish,
   });
   const preview = useMutation({
+    mutationKey: [...write.key, "compare-journeys"],
     mutationFn: (requirements: Requirements) => api.setJourneys(requirements),
     onSuccess: (data, requirements) => setComparison({ data, requirements, profileRevision: curve.profile?.revision }),
+    onSettled: write.finish,
   });
   const requirements: Requirements = {
     durationSeconds: form.durationMinutes * 60,
@@ -119,8 +169,10 @@ export function SetBuilderPage() {
     excludedTrackIds: [],
     ...curve.fields,
   };
-  const validatedInput = () => {
-    const parsed = setInput.safeParse(form);
+  const validatedInput = (validateName = true) => {
+    const nameError = namingEnabled && validateName ? setNameError(form.name, true) : "";
+    if (nameError) { setValidation(nameError); return; }
+    const parsed = setInput.safeParse(namingEnabled ? { ...form, name: "Automatic name" } : form);
     if (!parsed.success) {
       setValidation(parsed.error.issues.map((issue) => issue.message).join(" "));
       return;
@@ -141,12 +193,19 @@ export function SetBuilderPage() {
       excludedTrackIds: [],
       ...curve.fields,
     };
-    return { name: v.name, requirements };
+    return { ...(namingEnabled ? generationName(validateName ? form.name : "", true) : { name: v.name }), requirements };
   };
-  const busy = preview.isPending || generate.isPending || job.isActive || curve.pending || regenerating;
+  const unsaved = editorDirty || curve.dirty || requirementsChanged(curve.source === "profile"
+    ? { ...requirements, energyProfileId: undefined, energyTargets: curve.points } : requirements, editorSet?.requirements);
+  editorView.current = { set: editorSet, unsaved, id };
+  const busy = preview.isPending || generate.isPending || job.isActive || curve.pending || write.busy;
+  useEffect(() => {
+    if (!generate.isPending && !job.isActive) generationStarting.current = false;
+  }, [generate.isPending, job.isActive]);
   const blocker = useBlocker(({ nextLocation }) => {
     const generatedPath = job.job?.resultSetId ? `/builder/${job.job.resultSetId}` : undefined;
-    return editorDirty || (curve.dirty && nextLocation.pathname !== generatedPath && nextLocation.pathname !== navigationTarget.current);
+    const generatedTarget = nextLocation.pathname === generatedPath || nextLocation.pathname === navigationTarget.current;
+    return (editorDirty && !(generatedTarget && generationDiscard.current)) || (curve.dirty && !generatedTarget);
   });
   useEffect(() => {
     if (blocker.state === "blocked") {
@@ -155,30 +214,39 @@ export function SetBuilderPage() {
     }
   }, [blocker]);
   useEffect(() => {
-    if (!curve.dirty && !editorDirty) return;
+    if (!editorDirty && !curve.dirty) return;
     const prevent = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = ""; };
     window.addEventListener("beforeunload", prevent);
     return () => window.removeEventListener("beforeunload", prevent);
-  }, [curve.dirty, editorDirty]);
+  }, [editorDirty, curve.dirty]);
+  const confirmGeneration = () => {
+    if (generationStarting.current) return false;
+    if (editorDirty && !window.confirm("Generate a new set and discard unsaved track and lock changes?")) return false;
+    generationStarting.current = true;
+    generationDiscard.current = editorDirty;
+    navigationTarget.current = undefined;
+    return true;
+  };
   const submit = () => {
     const request = validatedInput();
     if (!request || busy) return;
+    if (!confirmGeneration()) return;
     setComparison(undefined);
     preview.reset();
     generate.reset();
     setSubmitted(request.requirements);
     setSubmissionKind(jobsEnabled ? "job" : "generate");
-    if (jobsEnabled) job.submit(request);
-    else generate.mutate(request);
+    const started = jobsEnabled ? job.submit(request) : write.start(() => generate.mutate(request));
+    if (!started) generationStarting.current = false;
   };
   const compare = () => {
-    const request = validatedInput();
+    const request = validatedInput(false);
     if (!request || busy) return;
     setComparison(undefined);
     generate.reset();
     setSubmitted(request.requirements);
     setSubmissionKind("journeys");
-    preview.mutate(request.requirements);
+    write.start(() => preview.mutate(request.requirements));
   };
   const stale = !!comparison && (!sameRequirements(requirements, comparison.requirements)
     || JSON.stringify(requirements.energyTargets) !== JSON.stringify(comparison.requirements.energyTargets)
@@ -187,9 +255,11 @@ export function SetBuilderPage() {
   const saveJourney = (variant: string) => {
     const request = validatedInput();
     if (!request || !comparison || stale || busy) return;
+    if (!confirmGeneration()) return;
     setSubmitted(comparison.requirements);
     setSubmissionKind("generate");
-    generate.mutate({ name: request.name, requirements: comparison.requirements, variant });
+    if (!write.start(() => generate.mutate({ ...(namingEnabled ? generationName(form.name, true) : { name: request.name }), requirements: comparison.requirements, variant })))
+      generationStarting.current = false;
   };
   const submissionError = submissionKind === "journeys" ? preview.error : generate.error;
   const profileError = submissionKind === "job" ? job.error : submissionError;
@@ -237,14 +307,18 @@ export function SetBuilderPage() {
           submit();
         }}
       >
-        <Field label="Set name">
-          <input
-            required
-            maxLength={150}
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-          />
-        </Field>
+        <div className="generation-name">
+          <Field label="Set name">
+            <input
+              required={!namingEnabled}
+              maxLength={150}
+              aria-describedby={namingEnabled ? nameHint : undefined}
+              value={form.name}
+              onChange={(e) => { nameTyped.current = true; setForm({ ...form, name: e.target.value }); }}
+            />
+          </Field>
+          {namingEnabled && <small id={nameHint} className="muted caption">Leave blank to name automatically</small>}
+        </div>
         <Field label="Mood">
           <input placeholder="Any mood" maxLength={100} value={form.mood}
             onChange={(e) => setForm({ ...form, mood: e.target.value })} />
@@ -374,21 +448,30 @@ export function SetBuilderPage() {
         {job.notice && <p role="status">{job.notice}</p>}
         {job.canCancel && !job.timedOut && <button onClick={() => job.cancel()}>Cancel job</button>}
       </section>}
-      <Failure error={result.error} retry={() => void result.refetch()} />
+      {result.error instanceof ApiError && result.error.status === 404
+        ? <p className="error" role="alert">This set no longer exists. <Link to="/sets">Saved sets</Link></p>
+        : <Failure error={result.error} retry={() => void reload()} />}
+      {externalChange && <div className="notice" role="alert">This set changed elsewhere.
+        <button disabled={busy} onClick={() => void reload()}>Reload latest data</button></div>}
       {id && result.isPending && <Loading />}
-      {result.data ? (
+      {editorSet && editorSet.id === id ? <>
+        <div className="section-heading set-title">
+          <h2>{editorSet.name}</h2>
+          {namingEnabled && <RenameSet key={editorSet.id} set={editorSet} disabled={busy} reload={() => void reload()} />}
+        </div>
         <SetEditor
-          key={`${result.data.id}:${result.data.revision}`}
-          value={result.data}
+          key={`${editorSet.id}:${editorSet.version}`}
+          value={editorSet}
           requirements={requirements}
           generating={busy}
           curveError={curve.error}
-          dirtyChanged={setEditorDirty}
+          dirtyChanged={dirtyChanged}
           curveSaved={curve.acceptDraft}
+          acceptSet={adopt}
           profileUnavailable={() => { curve.clearProfile(); void cache.invalidateQueries({ queryKey: [identity, "energy-profiles"] }); }}
-          reload={() => void result.refetch()}
+          reload={() => void reload()}
         />
-      ) : (
+      </> : (
         !id && (
           <Empty title="Every great set starts with a direction">
             Choose your constraints above. Tracks need BPM and energy metadata
@@ -407,6 +490,7 @@ function SetEditor({
   curveError,
   dirtyChanged,
   curveSaved,
+  acceptSet,
   profileUnavailable,
   reload,
 }: {
@@ -416,12 +500,14 @@ function SetEditor({
   curveError: string;
   dirtyChanged: (dirty: boolean) => void;
   curveSaved: () => void;
+  acceptSet: (set: DjSet, source?: SetSource) => void;
   profileUnavailable: () => void;
   reload: () => void;
 }) {
   const { api, identity } = useSession();
   const navigate = useNavigate();
   const cache = useQueryClient();
+  const write = useSetWrite();
   const [tracks, setTracks] = useState(value.tracks ?? []);
   const [tab, setTab] = useState("preview");
   const [active, setActive] = useState(0);
@@ -438,8 +524,6 @@ function SetEditor({
     queryFn: ({ signal }) => api.setHealth(value.id!, history, signal),
     enabled: healthEnabled,
   });
-  const approving = useIsMutating({ mutationKey: [identity, "approve-set-version", value.id] }) > 0;
-  const deleting = useIsMutating({ mutationKey: [identity, "delete-set", value.id] }) > 0;
   const exporting = useIsMutating({ mutationKey: [identity, "export-set", value.id] }) > 0;
   const versions = useQuery({
     queryKey: [identity, "versions", value.id],
@@ -459,36 +543,47 @@ function SetEditor({
   useEffect(() => {
     dirtyChanged(changed);
     return () => dirtyChanged(false);
-  }, [changed, dirtyChanged]);
-  const accept = async (updated: DjSet) => {
-    cache.setQueryData([identity, "set", value.id], updated);
+  }, [changed, tracks, dirtyChanged]);
+  const accept = async (updated: DjSet, source: SetSource = "external") => {
+    const key = [identity, "set", value.id];
+    await cache.cancelQueries({ queryKey: key });
+    acceptSet(updated, source);
+    if (source === "approve") {
+      cache.setQueryData<DjSet>(key, (cached) => cached && reconcileSet(cached, updated, false, "approve").set);
+    } else cache.setQueryData(key, updated);
     await Promise.all([
       cache.invalidateQueries({ queryKey: [identity, "sets"] }),
       cache.invalidateQueries({ queryKey: [identity, "versions", value.id] }),
+      ...(source === "approve" ? [cache.invalidateQueries({ queryKey: key }),
+        cache.invalidateQueries({ queryKey: [identity, "version", value.id] })] : []),
     ]);
   };
   const save = useMutation({
+    mutationKey: [...write.key, "save", value.id],
     mutationFn: () =>
       api.editSet(value.id!, {
         expectedRevision: value.revision!,
         orderedTrackIds: tracks.map((t) => t.trackId!),
         lockedTrackIds: tracks.filter((t) => t.isLocked).map((t) => t.trackId!),
       }),
-    onSuccess: accept,
+    onSuccess: async (updated) => { setTracks(updated.tracks ?? []); await accept(updated, "save"); },
+    onSettled: write.finish,
   });
   const regenerate = useMutation({
-    mutationKey: [identity, "regenerate-set", value.id],
+    mutationKey: [...write.key, "regenerate", value.id],
     mutationFn: () =>
       api.regenerateSet(value.id!, {
         expectedRevision: value.revision!,
         requirements,
       }),
-    onSuccess: async (updated) => { curveSaved(); await accept(updated); },
+    onSuccess: async (updated) => { curveSaved(); setTracks(updated.tracks ?? []); await accept(updated, "regenerate"); },
+    onSettled: write.finish,
     onError: (error) => {
       if (requirements.energyProfileId && error instanceof ApiError && error.status === 404) profileUnavailable();
     },
   });
-  const busy = save.isPending || regenerate.isPending || approving || deleting || exporting || generating;
+  const busy = save.isPending || regenerate.isPending || exporting || generating || write.busy;
+  const mutationError = save.error || regenerate.error;
   const displayed = history != null ? (historical.data?.tracks ?? []) : tracks;
   const selected = displayed[active] ?? displayed[0];
   const suggestionsHint = history != null ? "View the latest version to get suggestions"
@@ -510,7 +605,6 @@ function SetEditor({
       <section className="set-main">
         <div className="section-heading">
           <div>
-            <h2>{value.name}</h2>
             <p>
               {displayed.length} tracks ·{" "}
               {duration(
@@ -542,7 +636,7 @@ function SetEditor({
         <Failure error={versions.error} />
         <ApprovalControls set={value}
           version={versions.data?.find((v) => v.version === (history ?? value.version))}
-          disabled={changed || busy} onApproved={accept} reload={reload} />
+          disabled={changed || busy} onApproved={(updated) => accept(updated, "approve")} reload={reload} />
         {exportEnabled && <ExportControls key={history ?? "default"} set={value}
           version={history} changed={changed} busy={busy} />}
         {deletionEnabled && <DeleteSetButton set={value} disabled={changed || busy}
@@ -581,7 +675,7 @@ function SetEditor({
             <button
               className="primary"
               disabled={!changed || busy || tracks.length === 0}
-              onClick={() => save.mutate()}
+              onClick={() => { if (!busy) write.start(() => save.mutate()); }}
             >
               {save.isPending ? "Saving…" : "Save changes"}
             </button>
@@ -597,7 +691,7 @@ function SetEditor({
                   genre: requirements.genre ?? "",
                 }).success
               }
-              onClick={() => regenerate.mutate()}
+              onClick={() => { if (!busy) write.start(() => regenerate.mutate()); }}
             >
               {regenerate.isPending ? "Regenerating…" : "Regenerate unlocked"}
             </button>
@@ -611,7 +705,10 @@ function SetEditor({
             )}
           </div>
         )}
-        <Failure error={save.error || regenerate.error} retry={reload} />
+        {mutationError instanceof ApiError && mutationError.status === 409
+          ? <div className="error" role="alert">{mutationError.message}
+            <button disabled={busy} onClick={reload}>Reload latest data</button></div>
+          : <Failure error={mutationError} retry={reload} />}
         {tab === "preview" ? (
           <div className="table-scroll">
             <table>

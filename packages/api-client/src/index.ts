@@ -251,6 +251,8 @@ export function createMixPilotApi(options: {
       ),
     set: (id: string, signal?: AbortSignal) =>
       read(client.GET("/api/v1/sets/{id}", { params: path(id), signal })),
+    renameSet: (id: string, body: Schema["RenameSetRequest"] & { expectedRevision: number }) =>
+      read(client.PUT("/api/v1/sets/{id}/name", { params: path(id), body })),
     setHealth: (id: string, version?: number, signal?: AbortSignal) =>
       read(client.GET("/api/v1/sets/{id}/health", {
         params: { ...path(id), query: version == null ? undefined : { version } },

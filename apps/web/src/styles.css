@@ -1407,3 +1407,15 @@ footer {
 }
 
 @media(max-width:700px){.sidebar-bottom{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:12px;margin:0}.sidebar-bottom .identity{display:none}.sidebar-bottom>a{padding:8px}}
+/* Set names can use the full server limit on narrow screens. */
+.set-title, .set-title > *, .set-rename, .saved-set, .saved-set > a { min-width: 0; }
+.set-title { align-items: flex-start; flex-wrap: wrap; }
+.set-title h2, .saved-set h2, .set-rename p { overflow-wrap: anywhere; }
+.set-rename { max-width: 100%; }
+.set-rename form { width: min(100%, 28rem); }
+.set-rename input { width: 100%; min-width: 0; box-sizing: border-box; }
+.set-rename button { min-width: 44px; min-height: 44px; white-space: normal; }
+.set-rename .toolbar { flex-wrap: wrap; }
+.generation-name { min-width: 0; margin-bottom: 16px; }
+.generation-name .field { margin-bottom: 0; }
+.generation-name > small { display: block; margin-top: 6px; }

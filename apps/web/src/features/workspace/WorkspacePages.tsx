@@ -15,6 +15,7 @@ import { ApiError } from "@mixpilot/api-client";
 import { RecentJobs } from "./RecentJobs";
 import { useCapabilities } from "../sets/useCapabilities";
 import { DeleteSetButton } from "../sets/DeleteSetButton";
+import { RenameSet } from "../sets/RenameSet";
 
 export function DashboardPage() {
   const { api, identity, name } = useSession();
@@ -113,6 +114,7 @@ export function SavedSetsPage() {
   const capabilities = useCapabilities();
   const deletionEnabled = !!capabilities.data?.enabledFeatures?.includes("setDeletion");
   const [page, setPage] = useState(1);
+  const [missingSet, setMissingSet] = useState(false);
   const query = useQuery({
     queryKey: [identity, "sets", page],
     queryFn: ({ signal }) => api.sets(page, signal),
@@ -129,6 +131,7 @@ export function SavedSetsPage() {
           Build a new set
         </Link>
       </div>
+      {missingSet && <p className="error" role="alert">This set no longer exists.</p>}
       <Failure error={query.error} retry={() => void query.refetch()} />
       {query.isPending ? (
         <Loading />
@@ -147,6 +150,8 @@ export function SavedSetsPage() {
                   : "—"}
               </small>
               </Link>
+              {capabilities.data?.enabledFeatures?.includes("setNaming") &&
+                <RenameSet set={set} reload={() => void query.refetch()} onMissing={() => setMissingSet(true)} />}
               {deletionEnabled && <DeleteSetButton set={set} />}
             </article>
           ))}
