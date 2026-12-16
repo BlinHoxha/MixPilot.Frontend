@@ -15,54 +15,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/energy-profiles": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["EnergyProfiles_Search"];
-        put?: never;
-        post: operations["EnergyProfiles_Create"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/energy-profiles/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["EnergyProfiles_Get"];
-        put: operations["EnergyProfiles_Update"];
-        post?: never;
-        delete: operations["EnergyProfiles_Delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/energy-profiles/{id}/duplicate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["EnergyProfiles_Duplicate"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/collections": {
         parameters: {
             query?: never;
@@ -111,6 +63,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/energy-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EnergyProfiles_Search"];
+        put?: never;
+        post: operations["EnergyProfiles_Create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/energy-profiles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EnergyProfiles_Get"];
+        put: operations["EnergyProfiles_Update"];
+        post?: never;
+        delete: operations["EnergyProfiles_Delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/energy-profiles/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["EnergyProfiles_Duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/csv": {
         parameters: {
             query?: never;
@@ -137,6 +137,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["Imports_ImportRekordbox"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/library/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Insights_Summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/library/tracks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Insights_Tracks"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -271,16 +303,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/sets": {
+    "/api/v1/sets/journeys": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["Sets_Search"];
+        get?: never;
         put?: never;
-        post?: never;
+        post: operations["Sets_Journeys"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sets/eligibility": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Sets_Eligibility"];
         delete?: never;
         options?: never;
         head?: never;
@@ -298,6 +346,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["Sets_Delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Sets_Search"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -393,38 +457,6 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["Sets_Approve"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/sets/eligibility": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Sets_Eligibility"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/sets/journeys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Sets_Journeys"];
         delete?: never;
         options?: never;
         head?: never;
@@ -573,27 +605,6 @@ export interface components {
             /** Format: int32 */
             chunkNumber?: number;
         };
-        DuplicateEnergyProfileRequest: {
-            name: string;
-        };
-        EnergyProfileResponse: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            points?: components["schemas"]["EnergyPointRequest"][];
-            /** Format: int32 */
-            revision?: number;
-            /** Format: date-time */
-            createdAt?: string;
-            /** Format: date-time */
-            updatedAt?: string;
-        };
-        SaveEnergyProfileRequest: {
-            name: string;
-            points: components["schemas"]["EnergyPointRequest"][];
-            /** Format: int32 */
-            expectedRevision?: number;
-        };
         CollectionResponse: {
             /** Format: uuid */
             id?: string;
@@ -602,26 +613,10 @@ export interface components {
             name?: string;
             trackIds?: string[];
         };
-        EnergyProfileResponseCommonResult: {
-            succeeded?: boolean;
-            data?: components["schemas"]["EnergyProfileResponse"];
-            error?: string | null;
-        };
         CollectionResponseCommonResult: {
             succeeded?: boolean;
             data?: components["schemas"]["CollectionResponse"];
             error?: string | null;
-        };
-        EnergyProfileResponsePageResponse: {
-            items?: components["schemas"]["EnergyProfileResponse"][];
-            /** Format: int32 */
-            pageNumber?: number;
-            /** Format: int32 */
-            pageSize?: number;
-            /** Format: int32 */
-            totalCount?: number;
-            /** Format: int32 */
-            readonly totalPages?: number;
         };
         CollectionResponsePageResponse: {
             items?: components["schemas"]["CollectionResponse"][];
@@ -633,11 +628,6 @@ export interface components {
             totalCount?: number;
             /** Format: int32 */
             readonly totalPages?: number;
-        };
-        EnergyProfileResponsePageResponseCommonResult: {
-            succeeded?: boolean;
-            data?: components["schemas"]["EnergyProfileResponsePageResponse"];
-            error?: string | null;
         };
         CollectionResponsePageResponseCommonResult: {
             succeeded?: boolean;
@@ -678,6 +668,9 @@ export interface components {
             csv: string;
             authorizationConfirmed?: boolean;
         };
+        DuplicateEnergyProfileRequest: {
+            name: string;
+        };
         EditSetOriginRequest: {
             kind?: string;
             /** Format: int32 */
@@ -711,6 +704,39 @@ export interface components {
             /** Format: double */
             energy?: number;
         };
+        EnergyProfileResponse: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            points?: components["schemas"]["EnergyPointRequest"][];
+            /** Format: int32 */
+            revision?: number;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+        };
+        EnergyProfileResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["EnergyProfileResponse"];
+            error?: string | null;
+        };
+        EnergyProfileResponsePageResponse: {
+            items?: components["schemas"]["EnergyProfileResponse"][];
+            /** Format: int32 */
+            pageNumber?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            totalCount?: number;
+            /** Format: int32 */
+            readonly totalPages?: number;
+        };
+        EnergyProfileResponsePageResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["EnergyProfileResponsePageResponse"];
+            error?: string | null;
+        };
         ExplainSetRequest: {
             question: string;
         };
@@ -718,11 +744,6 @@ export interface components {
             name?: string | null;
             requirements: components["schemas"]["SetRequirementsRequest"];
             variant?: string | null;
-        };
-        RenameSetRequest: {
-            name: string;
-            /** Format: int32 */
-            expectedRevision?: number;
         };
         GroundedAnswerResponse: {
             answer?: string;
@@ -742,8 +763,213 @@ export interface components {
             data?: components["schemas"]["ImportResponse"];
             error?: string | null;
         };
+        InsightActivityCounts: {
+            /** Format: int32 */
+            setsCreated?: number;
+            /** Format: int32 */
+            musicalVersionsCreated?: number;
+            /** Format: int32 */
+            subsequentMusicalVersionsCreated?: number;
+            /** Format: int32 */
+            firstApprovalsRecorded?: number;
+        };
+        InsightActivityResponse: {
+            allTime?: components["schemas"]["InsightActivityCounts"];
+            selectedPeriod?: components["schemas"]["InsightActivityCounts"];
+        };
+        InsightClassificationResponse: {
+            /** Format: int32 */
+            neverUsedCount?: number;
+            /** Format: int32 */
+            recentlyImportedNeverUsedCount?: number;
+            /** Format: int32 */
+            olderNeverUsedCount?: number;
+            /** Format: int32 */
+            forgottenCount?: number;
+            /** Format: int32 */
+            activeCount?: number;
+        };
+        InsightIntegrityResponse: {
+            complete?: boolean;
+            /** Format: int32 */
+            unreadableCountedVersionCount?: number;
+            unreadableSetIds?: string[];
+            unreadableSetIdsTruncated?: boolean;
+            unreadableReasons?: components["schemas"]["InsightUnreadableReasonsResponse"];
+            provisionalResults?: string[];
+            warningCodes?: string[];
+        };
+        InsightLibraryResponse: {
+            /** Format: int32 */
+            trackCount?: number;
+            allTime?: components["schemas"]["InsightUsedFigures"];
+            selectedPeriod?: components["schemas"]["InsightUsedFigures"];
+        };
+        InsightMetadataRanking: {
+            items?: components["schemas"]["InsightMetadataValue"][];
+            unspecified?: components["schemas"]["InsightUnspecified"];
+        };
+        InsightMetadataValue: {
+            value?: string;
+            allTime?: components["schemas"]["InsightMetricSet"];
+            selectedPeriod?: components["schemas"]["InsightMetricSet"];
+        };
+        InsightMetricSet: {
+            /** Format: int32 */
+            appearances?: number;
+            /** Format: int32 */
+            distinctSets?: number;
+            /** Format: int32 */
+            distinctTracks?: number;
+        };
+        InsightMostUsedTrack: {
+            /** Format: uuid */
+            trackId?: string;
+            artist?: string;
+            title?: string;
+            genre?: string;
+            subgenre?: string;
+            /** Format: int32 */
+            allTimeSavedSetCount?: number;
+            /** Format: int32 */
+            selectedPeriodSavedSetCount?: number | null;
+            /** Format: date-time */
+            lastSavedSetAt?: string | null;
+        };
+        InsightParametersResponse: {
+            /** Format: int32 */
+            forgottenDays?: number;
+            /** Format: int32 */
+            recentImportDays?: number;
+            /** Format: int32 */
+            top?: number | null;
+        };
+        InsightPeriodResponse: {
+            isSelected?: boolean;
+            /** Format: date-time */
+            from?: string | null;
+            /** Format: date-time */
+            to?: string | null;
+        };
         /** @enum {string} */
-        OrderDirection: "asc" | "desc";
+        InsightRankingBasis: "allTime" | "selectedPeriod";
+        InsightRankingResponse: {
+            basis?: components["schemas"]["InsightRankingBasis"];
+            /** Format: int32 */
+            minimumSavedSets?: number;
+        };
+        InsightSetsResponse: {
+            /** Format: int32 */
+            existingSetCount?: number;
+            /** Format: int32 */
+            inScopeSetCount?: number;
+            /** Format: int32 */
+            readableInScopeSetCount?: number;
+            /** Format: int32 */
+            approvedSetCount?: number;
+            /** Format: int32 */
+            selectedPeriodSetCount?: number | null;
+        };
+        InsightTrackResponse: {
+            /** Format: uuid */
+            trackId?: string;
+            artist?: string;
+            title?: string;
+            version?: string;
+            genre?: string;
+            subgenre?: string;
+            /** Format: date-time */
+            importedAt?: string;
+            status?: components["schemas"]["InsightTrackStatus"];
+            recentlyImported?: boolean;
+            /** Format: int32 */
+            allTimeSavedSetCount?: number;
+            /** Format: int32 */
+            selectedPeriodSavedSetCount?: number | null;
+            /** Format: date-time */
+            lastSavedSetAt?: string | null;
+        };
+        InsightTrackResponsePageResponse: {
+            items?: components["schemas"]["InsightTrackResponse"][];
+            /** Format: int32 */
+            pageNumber?: number;
+            /** Format: int32 */
+            pageSize?: number;
+            /** Format: int32 */
+            totalCount?: number;
+            /** Format: int32 */
+            readonly totalPages?: number;
+        };
+        /** @enum {string} */
+        InsightTrackSort: "importedAt" | "allTimeSavedSetCount" | "selectedPeriodSavedSetCount" | "lastSavedSetAt" | "artist" | "title";
+        /** @enum {string} */
+        InsightTrackStatus: "neverUsed" | "forgotten" | "active";
+        /** @enum {string} */
+        InsightTrackStatusFilter: "all" | "neverUsed" | "recentlyImportedNeverUsed" | "olderNeverUsed" | "forgotten" | "active" | "used";
+        InsightUnreadableReasonsResponse: {
+            /** Format: int32 */
+            invalidJson?: number;
+            /** Format: int32 */
+            missingTracks?: number;
+            /** Format: int32 */
+            invalidTrackId?: number;
+            /** Format: int32 */
+            missingCountedVersion?: number;
+        };
+        InsightUnspecified: {
+            allTime?: components["schemas"]["InsightMetricSet"];
+            selectedPeriod?: components["schemas"]["InsightMetricSet"];
+        };
+        InsightUsedFigures: {
+            /** Format: int32 */
+            usedTrackCount?: number;
+            /** Format: double */
+            utilization?: number;
+        };
+        /** @enum {string} */
+        LibraryInsightScope: "eligible" | "approved";
+        LibraryInsightTracksResponse: {
+            /** Format: date-time */
+            asOf?: string;
+            basis?: string;
+            scope?: components["schemas"]["LibraryInsightScope"];
+            parameters?: components["schemas"]["InsightParametersResponse"];
+            period?: components["schemas"]["InsightPeriodResponse"];
+            integrity?: components["schemas"]["InsightIntegrityResponse"];
+            warnings?: string[];
+            tracks?: components["schemas"]["InsightTrackResponsePageResponse"];
+        };
+        LibraryInsightTracksResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["LibraryInsightTracksResponse"];
+            error?: string | null;
+        };
+        LibraryInsightsSummaryResponse: {
+            /** Format: date-time */
+            asOf?: string;
+            basis?: string;
+            scope?: components["schemas"]["LibraryInsightScope"];
+            parameters?: components["schemas"]["InsightParametersResponse"];
+            period?: components["schemas"]["InsightPeriodResponse"];
+            sets?: components["schemas"]["InsightSetsResponse"];
+            library?: components["schemas"]["InsightLibraryResponse"];
+            classification?: components["schemas"]["InsightClassificationResponse"];
+            /** Format: int32 */
+            unresolvedTrackReferenceCount?: number;
+            activity?: components["schemas"]["InsightActivityResponse"];
+            ranking?: components["schemas"]["InsightRankingResponse"];
+            mostUsedTracks?: components["schemas"]["InsightMostUsedTrack"][];
+            topArtists?: components["schemas"]["InsightMetadataRanking"];
+            topGenres?: components["schemas"]["InsightMetadataRanking"];
+            topSubgenres?: components["schemas"]["InsightMetadataRanking"];
+            integrity?: components["schemas"]["InsightIntegrityResponse"];
+            warnings?: string[];
+        };
+        LibraryInsightsSummaryResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["LibraryInsightsSummaryResponse"];
+            error?: string | null;
+        };
         LiveNextItemResponse: {
             /** Format: uuid */
             trackId?: string;
@@ -792,6 +1018,8 @@ export interface components {
             error?: string | null;
         };
         /** @enum {string} */
+        OrderDirection: "asc" | "desc";
+        /** @enum {string} */
         PlanningMode: "planning" | "mixable";
         ProblemDetails: {
             type?: string | null;
@@ -819,6 +1047,11 @@ export interface components {
             data?: components["schemas"]["ProfileResponse"];
             error?: string | null;
         };
+        RegenerateSetRequest: {
+            /** Format: int32 */
+            expectedRevision?: number;
+            requirements: components["schemas"]["SetRequirementsRequest"];
+        };
         RekordboxImportResponse: {
             /** Format: int32 */
             createdCount?: number;
@@ -839,10 +1072,10 @@ export interface components {
             data?: components["schemas"]["RekordboxImportResponse"];
             error?: string | null;
         };
-        RegenerateSetRequest: {
+        RenameSetRequest: {
+            name: string;
             /** Format: int32 */
             expectedRevision?: number;
-            requirements: components["schemas"]["SetRequirementsRequest"];
         };
         RightsResponse: {
             canReference?: boolean;
@@ -866,6 +1099,12 @@ export interface components {
             /** Format: int32 */
             expectedRevision?: number;
         };
+        SaveEnergyProfileRequest: {
+            name: string;
+            points: components["schemas"]["EnergyPointRequest"][];
+            /** Format: int32 */
+            expectedRevision?: number;
+        };
         SaveProfileRequest: {
             displayName: string;
             preferredGenre?: string;
@@ -876,6 +1115,70 @@ export interface components {
             preferVocals?: boolean | null;
             /** Format: int32 */
             expectedRevision?: number;
+        };
+        SetAlternativeResponse: {
+            /** Format: uuid */
+            trackId?: string;
+            artist?: string;
+            title?: string;
+            version?: string;
+            /** Format: int32 */
+            durationSeconds?: number;
+            /** Format: double */
+            bpm?: number | null;
+            musicalKey?: string | null;
+            /** Format: int32 */
+            energy?: number | null;
+            genre?: string | null;
+            /** Format: double */
+            score?: number;
+            /** Format: double */
+            transition?: number;
+            /** Format: double */
+            energyFit?: number;
+            /** Format: double */
+            durationFit?: number;
+            reasons?: string[];
+            /** Format: int32 */
+            healthScore?: number | null;
+            /** Format: int32 */
+            healthDelta?: number | null;
+        };
+        SetAlternativesResponse: {
+            /** Format: uuid */
+            setId?: string;
+            /** Format: int32 */
+            version?: number;
+            /** Format: int32 */
+            position?: number;
+            /** Format: uuid */
+            currentTrackId?: string;
+            items?: components["schemas"]["SetAlternativeResponse"][];
+            current?: components["schemas"]["SetAlternativeResponse"];
+        };
+        SetAlternativesResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["SetAlternativesResponse"];
+            error?: string | null;
+        };
+        SetEligibilityResponse: {
+            /** Format: int32 */
+            libraryCount?: number;
+            steps?: components["schemas"]["SetEligibilityStep"][];
+            /** Format: int32 */
+            eligibleCount?: number;
+            blockingFilter?: string | null;
+        };
+        SetEligibilityResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["SetEligibilityResponse"];
+            error?: string | null;
+        };
+        SetEligibilityStep: {
+            filter?: string;
+            description?: string;
+            /** Format: int32 */
+            remainingCount?: number;
         };
         SetExplanationResponse: {
             /** Format: uuid */
@@ -888,6 +1191,34 @@ export interface components {
             succeeded?: boolean;
             data?: components["schemas"]["SetExplanationResponse"];
             error?: string | null;
+        };
+        /** @enum {string} */
+        SetExportFormat: "m3u8" | "rekordbox";
+        SetExportResponse: {
+            /** Format: uuid */
+            setId?: string;
+            /** Format: int32 */
+            version?: number;
+            format?: components["schemas"]["SetExportFormat"];
+            fileName?: string;
+            mediaType?: string;
+            content?: string;
+            /** Format: int32 */
+            includedCount?: number;
+            skippedTracks?: components["schemas"]["SetExportSkippedTrack"][];
+        };
+        SetExportResponseCommonResult: {
+            succeeded?: boolean;
+            data?: components["schemas"]["SetExportResponse"];
+            error?: string | null;
+        };
+        SetExportSkippedTrack: {
+            /** Format: int32 */
+            position?: number;
+            /** Format: uuid */
+            trackId?: string;
+            artist?: string;
+            title?: string;
         };
         SetGenerationJobResponse: {
             /** Format: uuid */
@@ -925,10 +1256,6 @@ export interface components {
             succeeded?: boolean;
             data?: components["schemas"]["SetGenerationJobResponsePageResponse"];
             error?: string | null;
-        };
-        SetIntentRequest: {
-            prompt: string;
-            territory: string;
         };
         SetHealthResponse: {
             /** Format: uuid */
@@ -999,6 +1326,10 @@ export interface components {
             /** Format: int32 */
             diversity?: number;
         };
+        SetIntentRequest: {
+            prompt: string;
+            territory: string;
+        };
         SetIntentResponse: {
             requirements?: components["schemas"]["SetRequirementsRequest"];
             assumptions?: string[];
@@ -1010,98 +1341,6 @@ export interface components {
             succeeded?: boolean;
             data?: components["schemas"]["SetIntentResponse"];
             error?: string | null;
-        };
-        SetAlternativeResponse: {
-            /** Format: uuid */
-            trackId?: string;
-            artist?: string;
-            title?: string;
-            version?: string;
-            /** Format: int32 */
-            durationSeconds?: number;
-            /** Format: double */
-            bpm?: number | null;
-            musicalKey?: string | null;
-            /** Format: int32 */
-            energy?: number | null;
-            genre?: string | null;
-            /** Format: double */
-            score?: number;
-            /** Format: double */
-            transition?: number;
-            /** Format: double */
-            energyFit?: number;
-            /** Format: double */
-            durationFit?: number;
-            reasons?: string[];
-            /** Format: int32 */
-            healthScore?: number | null;
-            /** Format: int32 */
-            healthDelta?: number | null;
-        };
-        SetAlternativesResponse: {
-            /** Format: uuid */
-            setId?: string;
-            /** Format: int32 */
-            version?: number;
-            /** Format: int32 */
-            position?: number;
-            /** Format: uuid */
-            currentTrackId?: string;
-            items?: components["schemas"]["SetAlternativeResponse"][];
-            current?: components["schemas"]["SetAlternativeResponse"];
-        };
-        SetAlternativesResponseCommonResult: {
-            succeeded?: boolean;
-            data?: components["schemas"]["SetAlternativesResponse"];
-            error?: string | null;
-        };
-        SetEligibilityResponse: {
-            /** Format: int32 */
-            libraryCount?: number;
-            steps?: components["schemas"]["SetEligibilityStep"][];
-            /** Format: int32 */
-            eligibleCount?: number;
-            blockingFilter?: string | null;
-        };
-        SetEligibilityResponseCommonResult: {
-            succeeded?: boolean;
-            data?: components["schemas"]["SetEligibilityResponse"];
-            error?: string | null;
-        };
-        SetEligibilityStep: {
-            filter?: string;
-            description?: string;
-            /** Format: int32 */
-            remainingCount?: number;
-        };
-        /** @enum {string} */
-        SetExportFormat: "m3u8" | "rekordbox";
-        SetExportResponse: {
-            /** Format: uuid */
-            setId?: string;
-            /** Format: int32 */
-            version?: number;
-            format?: components["schemas"]["SetExportFormat"];
-            fileName?: string;
-            mediaType?: string;
-            content?: string;
-            /** Format: int32 */
-            includedCount?: number;
-            skippedTracks?: components["schemas"]["SetExportSkippedTrack"][];
-        };
-        SetExportResponseCommonResult: {
-            succeeded?: boolean;
-            data?: components["schemas"]["SetExportResponse"];
-            error?: string | null;
-        };
-        SetExportSkippedTrack: {
-            /** Format: int32 */
-            position?: number;
-            /** Format: uuid */
-            trackId?: string;
-            artist?: string;
-            title?: string;
         };
         SetJourneyResponse: {
             variant?: string;
@@ -1368,6 +1607,528 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CapabilitiesResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Collections_Search: {
+        parameters: {
+            query?: {
+                PageNumber?: number;
+                PageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionResponsePageResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Collections_Create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Optional owner-scoped retry key (1-100 letters, digits, underscores or hyphens). */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SaveCollectionRequest"];
+                "text/json": components["schemas"]["SaveCollectionRequest"];
+                "application/*+json": components["schemas"]["SaveCollectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Collections_Get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Collections_Update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SaveCollectionRequest"];
+                "text/json": components["schemas"]["SaveCollectionRequest"];
+                "application/*+json": components["schemas"]["SaveCollectionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Collections_Delete: {
+        parameters: {
+            query?: {
+                expectedRevision?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    EnergyCurves_Presets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EnergyCurvePresetResponseIReadOnlyListCommonResult"];
                 };
             };
             /** @description Request validation failed */
@@ -1968,528 +2729,6 @@ export interface operations {
             };
         };
     };
-    Collections_Search: {
-        parameters: {
-            query?: {
-                PageNumber?: number;
-                PageSize?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CollectionResponsePageResponseCommonResult"];
-                };
-            };
-            /** @description Request validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Permission denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Revision or resource conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Domain constraints not satisfied */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-        };
-    };
-    Collections_Create: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Optional owner-scoped retry key (1-100 letters, digits, underscores or hyphens). */
-                "Idempotency-Key"?: string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["SaveCollectionRequest"];
-                "text/json": components["schemas"]["SaveCollectionRequest"];
-                "application/*+json": components["schemas"]["SaveCollectionRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CollectionResponseCommonResult"];
-                };
-            };
-            /** @description Request validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Permission denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Revision or resource conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Domain constraints not satisfied */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-        };
-    };
-    Collections_Get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CollectionResponseCommonResult"];
-                };
-            };
-            /** @description Request validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Permission denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Revision or resource conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Domain constraints not satisfied */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-        };
-    };
-    Collections_Update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["SaveCollectionRequest"];
-                "text/json": components["schemas"]["SaveCollectionRequest"];
-                "application/*+json": components["schemas"]["SaveCollectionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CollectionResponseCommonResult"];
-                };
-            };
-            /** @description Request validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Permission denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Revision or resource conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Domain constraints not satisfied */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-        };
-    };
-    Collections_Delete: {
-        parameters: {
-            query?: {
-                expectedRevision?: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Request validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Permission denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Revision or resource conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Domain constraints not satisfied */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-        };
-    };
-    EnergyCurves_Presets: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EnergyCurvePresetResponseIReadOnlyListCommonResult"];
-                };
-            };
-            /** @description Request validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Permission denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Revision or resource conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Domain constraints not satisfied */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-        };
-    };
     Imports_Import: {
         parameters: {
             query?: never;
@@ -2657,6 +2896,190 @@ export interface operations {
             };
             /** @description Request body exceeds 16 MiB */
             413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Insights_Summary: {
+        parameters: {
+            query?: {
+                Top?: number;
+                From?: string;
+                To?: string;
+                Scope?: components["schemas"]["LibraryInsightScope"];
+                ForgottenDays?: number;
+                RecentImportDays?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryInsightsSummaryResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Insights_Tracks: {
+        parameters: {
+            query?: {
+                PageNumber?: number;
+                PageSize?: number;
+                Status?: components["schemas"]["InsightTrackStatusFilter"];
+                SortBy?: components["schemas"]["InsightTrackSort"];
+                Direction?: components["schemas"]["OrderDirection"];
+                From?: string;
+                To?: string;
+                Scope?: components["schemas"]["LibraryInsightScope"];
+                ForgottenDays?: number;
+                RecentImportDays?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryInsightTracksResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3491,17 +3914,20 @@ export interface operations {
             };
         };
     };
-    Sets_Search: {
+    Sets_Journeys: {
         parameters: {
-            query?: {
-                PageNumber?: number;
-                PageSize?: number;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SetRequirementsRequest"];
+                "text/json": components["schemas"]["SetRequirementsRequest"];
+                "application/*+json": components["schemas"]["SetRequirementsRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -3509,7 +3935,96 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SetSummaryResponsePageResponseCommonResult"];
+                    "application/json": components["schemas"]["SetJourneysResponseCommonResult"];
+                };
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Sets_Eligibility: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["SetRequirementsRequest"];
+                "text/json": components["schemas"]["SetRequirementsRequest"];
+                "application/*+json": components["schemas"]["SetRequirementsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetEligibilityResponseCommonResult"];
                 };
             };
             /** @description Request validation failed */
@@ -3681,6 +4196,92 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Request validation failed */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Permission denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Resource not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Revision or resource conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Domain constraints not satisfied */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+            /** @description Unexpected server error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
+                };
+            };
+        };
+    };
+    Sets_Search: {
+        parameters: {
+            query?: {
+                PageNumber?: number;
+                PageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetSummaryResponsePageResponseCommonResult"];
+                };
             };
             /** @description Request validation failed */
             400: {
@@ -4206,184 +4807,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SetResponseCommonResult"];
-                };
-            };
-            /** @description Request validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Permission denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Revision or resource conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Domain constraints not satisfied */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-        };
-    };
-    Sets_Eligibility: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["SetRequirementsRequest"];
-                "text/json": components["schemas"]["SetRequirementsRequest"];
-                "application/*+json": components["schemas"]["SetRequirementsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SetEligibilityResponseCommonResult"];
-                };
-            };
-            /** @description Request validation failed */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Authentication required */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Permission denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Resource not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Revision or resource conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Domain constraints not satisfied */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-            /** @description Unexpected server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ApiProblemResponse"];
-                };
-            };
-        };
-    };
-    Sets_Journeys: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["SetRequirementsRequest"];
-                "text/json": components["schemas"]["SetRequirementsRequest"];
-                "application/*+json": components["schemas"]["SetRequirementsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SetJourneysResponseCommonResult"];
                 };
             };
             /** @description Request validation failed */

@@ -2,6 +2,7 @@ import { z } from "zod";
 export * from "./curve";
 export * from "./setNaming";
 export * as live from "./live";
+export * as insights from "./insights";
 export type { LiveSession, TrackRef } from "./live";
 
 export function duration(seconds: number | null | undefined) {

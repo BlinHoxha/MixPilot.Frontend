@@ -23,6 +23,29 @@ export type EnergyCurvePreset = Schema["EnergyCurvePresetResponse"];
 export type EnergyProfile = Schema["EnergyProfileResponse"];
 export type SaveEnergyProfile = Schema["SaveEnergyProfileRequest"];
 export type DuplicateEnergyProfile = Schema["DuplicateEnergyProfileRequest"];
+export type LibraryInsightsSummary = Schema["LibraryInsightsSummaryResponse"];
+export type LibraryInsightTracks = Schema["LibraryInsightTracksResponse"];
+export type InsightTrack = Schema["InsightTrackResponse"];
+export type InsightIntegrity = Schema["InsightIntegrityResponse"];
+export type InsightScope = Schema["LibraryInsightScope"];
+export type InsightTrackStatus = Schema["InsightTrackStatus"];
+export type InsightTrackStatusFilter = Schema["InsightTrackStatusFilter"];
+export type InsightTrackSort = Schema["InsightTrackSort"];
+/** Parameters shared by both insight endpoints; `from` and `to` are ISO 8601 instants with Z or an offset. */
+export type InsightQuery = {
+  from?: string;
+  to?: string;
+  scope?: InsightScope;
+  forgottenDays?: number;
+  recentImportDays?: number;
+};
+export type InsightTracksQuery = InsightQuery & {
+  pageNumber?: number;
+  pageSize?: number;
+  status?: InsightTrackStatusFilter;
+  sortBy?: InsightTrackSort;
+  direction?: Schema["OrderDirection"];
+};
 type GeneratedTrackQuery = NonNullable<
   paths["/api/v1/tracks"]["get"]["parameters"]["query"]
 >;
@@ -179,6 +202,24 @@ export function createMixPilotApi(options: {
       read(client.GET("/api/v1/capabilities", { signal })),
     liveNext: (body: LiveNextRequest, signal?: AbortSignal) =>
       read(client.POST("/api/v1/live/next", { body, signal })),
+    insightsSummary: (query: InsightQuery & { top?: number } = {}, signal?: AbortSignal) =>
+      read(client.GET("/api/v1/insights/library/summary", {
+        params: { query: {
+          From: query.from, To: query.to, Scope: query.scope,
+          ForgottenDays: query.forgottenDays, RecentImportDays: query.recentImportDays, Top: query.top,
+        } },
+        signal,
+      })),
+    insightsTracks: (query: InsightTracksQuery = {}, signal?: AbortSignal) =>
+      read(client.GET("/api/v1/insights/library/tracks", {
+        params: { query: {
+          From: query.from, To: query.to, Scope: query.scope,
+          ForgottenDays: query.forgottenDays, RecentImportDays: query.recentImportDays,
+          PageNumber: query.pageNumber, PageSize: query.pageSize, Status: query.status,
+          SortBy: query.sortBy, Direction: query.direction,
+        } },
+        signal,
+      })),
     tracks: (query: TrackQuery = {}, signal?: AbortSignal) =>
       read(
         client.GET("/api/v1/tracks", {

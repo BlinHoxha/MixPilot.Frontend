@@ -10,6 +10,7 @@ import {
 } from "react-router-dom";
 import {
   AudioLines,
+  ChartColumnBig,
   Compass,
   Home,
   Library,
@@ -22,6 +23,7 @@ import { useSession } from "../core/session";
 import { useCapabilities } from "../features/sets/useCapabilities";
 import { LivePage } from "../features/live/LivePage";
 import { LibraryPage } from "../features/library/LibraryPage";
+import { InsightsPage } from "../features/insights/InsightsPage";
 import { SetBuilderPage } from "../features/sets/SetBuilderPage";
 import { PlaylistDetailPage } from "../features/workspace/PlaylistDetailPage";
 import {
@@ -38,6 +40,7 @@ const navigation = [
   { to: "/library", label: "My Library", icon: Library },
   { to: "/playlists", label: "Playlists", icon: ListMusic },
   { to: "/sets", label: "Saved sets", icon: Sparkles },
+  { to: "/insights", label: "Insights", icon: ChartColumnBig },
   { to: "/discover", label: "Discover", icon: Compass },
   { to: "/analysis", label: "Analysis", icon: AudioLines },
 ];
@@ -79,7 +82,8 @@ function Shell() {
           </NavLink>
           <span className="nav-label">WORKSPACE</span>
           <nav aria-label="Main navigation">
-            {navigation.filter((item) => item.to !== "/live" || capabilities.data?.enabledFeatures?.includes("liveNextTrack")).map((item) => (
+            {navigation.filter((item) => (item.to !== "/live" || capabilities.data?.enabledFeatures?.includes("liveNextTrack"))
+              && (item.to !== "/insights" || capabilities.data?.enabledFeatures?.includes("libraryInsights"))).map((item) => (
               <NavLink key={item.to} to={item.to} end={item.to === "/"}>
                 <item.icon size={19} />
                 {item.label}
@@ -124,6 +128,7 @@ function Shell() {
               <Route path="/builder" element={<SetBuilderPage />} />
               <Route path="/builder/:id" element={<SetBuilderPage />} />
               <Route path="/sets" element={<SavedSetsPage />} />
+              <Route path="/insights" element={<InsightsPage />} />
               <Route path="/playlists" element={<PlaylistsPage />} />
               <Route path="/playlists/:id" element={<PlaylistDetailPage />} />
               <Route path="/settings" element={<SettingsPage />} />

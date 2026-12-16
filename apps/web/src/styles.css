@@ -1491,3 +1491,79 @@ footer {
 .generation-name { min-width: 0; margin-bottom: 16px; }
 .generation-name .field { margin-bottom: 0; }
 .generation-name > small { display: block; margin-top: 6px; }
+
+/* Library Intelligence (MP-FE-016) */
+.insight-controls-bar { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
+.insight-controls { flex: 1; min-width: 0; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 12px 16px; }
+.insight-controls > summary { cursor: pointer; font-weight: 700; font-size: 13px; }
+.insight-control-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 12px 0; align-items: start; }
+.insight-control-grid fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; margin: 0; min-width: 0; }
+.insight-control-grid legend { font-size: 11px; color: var(--muted); padding: 0 6px; }
+.insight-radio { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; }
+.insight-radio input { width: auto; }
+.insight-range, .insight-thresholds { display: grid; gap: 10px; margin-top: 10px; font-size: 12px; }
+.insight-range label, .insight-thresholds label { display: grid; gap: 4px; color: var(--muted); }
+.insight-thresholds > summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.insight-field-error { color: #ffb4c4; font-size: 12px; margin: 0; }
+.insight-refresh { display: inline-flex; gap: 6px; align-items: center; }
+.insight-panel-heading { font-size: 16px; margin: 18px 0 8px; }
+.insight-caption { font-size: 12px; color: var(--muted); line-height: 1.6; margin: 8px 0; overflow-wrap: anywhere; }
+.insight-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 14px 0; }
+.insight-card { border: 1px solid var(--border); border-radius: 10px; background: var(--surface); padding: 14px 16px; min-width: 0; overflow-wrap: anywhere; }
+.insight-card h3 { font-size: 12px; color: var(--muted); margin: 0 0 6px; font-weight: 600; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.insight-card p { font-size: 12px; margin: 6px 0; }
+.insight-figure { display: block; font-size: 28px; margin-bottom: 6px; }
+.insight-meter { display: grid; gap: 4px; font-size: 12px; }
+.insight-meter meter { width: 100%; accent-color: var(--accent); }
+.insight-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.04em; border: 1px dashed #d8b45f; color: #ecd48a; background: #2a251d; padding: 2px 7px; border-radius: 20px; white-space: nowrap; }
+.insight-integrity { border: 1px solid #6b5a2b; background: #2a251d; color: #f0e1b0; border-radius: 10px; padding: 14px 16px; margin: 14px 0; font-size: 13px; line-height: 1.6; }
+.insight-integrity h3 { margin: 0 0 6px; font-size: 15px; display: flex; gap: 8px; align-items: center; }
+.insight-integrity details { margin-top: 8px; }
+.insight-ids code { word-break: break-all; }
+.insight-block { margin: 22px 0; }
+.insight-block h3 { font-size: 15px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.insight-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; border: 1px solid var(--border); margin: 10px 0; }
+.insight-seg-recent { background: #65d8b6; }
+.insight-seg-older { background: repeating-linear-gradient(45deg, #4fa3d9 0 6px, #2d6d99 6px 12px); }
+.insight-seg-forgotten { background: repeating-linear-gradient(90deg, #e0a458 0 5px, #8a5f26 5px 10px); }
+.insight-seg-active { background: #9663ff; }
+.insight-table { max-width: 780px; }
+.insight-table.insight-tracks { max-width: none; }
+.insight-table th[scope="col"] { padding: 10px 9px; }
+.insight-table th[scope="row"] { color: inherit; font-size: 13px; font-weight: 500; padding: 10px 9px; white-space: normal; }
+.insight-table td { font-size: 13px; padding: 10px 9px; white-space: normal; }
+.insight-table button { font-size: 12px; padding: 6px 10px; white-space: nowrap; }
+.insight-sub th[scope="row"] { padding-left: 26px; font-weight: 400; color: var(--muted); }
+.insight-block > p { font-size: 13px; line-height: 1.6; margin: 6px 0 10px; }
+.insight-radios { display: flex; flex-wrap: wrap; gap: 2px 18px; }
+.insight-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.insight-ranking { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.insight-ranking li { position: relative; padding: 6px 8px; overflow: hidden; border-radius: 6px; display: grid; gap: 2px; font-size: 12px; }
+.insight-ranking li > :not(.insight-rank-bar) { position: relative; z-index: 1; }
+.insight-rank-bar { position: absolute; inset: 0 auto 0 0; background: #251e3c; z-index: 0; }
+.insight-ranking small, .insight-most-used small { display: block; color: var(--muted); }
+.insight-unspecified { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+.insight-unspecified small { display: block; }
+.insight-most-used { padding-left: 20px; display: grid; gap: 8px; font-size: 13px; }
+.insight-toolbar { display: grid; gap: 12px; margin: 12px 0; }
+.insight-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.insight-chips button[aria-pressed="true"] { border-color: #a175ff; background: #251e3c; color: #c7a1ff; }
+.insight-sort { display: flex; gap: 12px; flex-wrap: wrap; }
+.insight-sort label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
+.insight-dim { opacity: 0.55; }
+.insight-status { display: inline-flex; align-items: center; gap: 6px; }
+.insight-tracks td { white-space: normal; }
+.insight-error small { margin-left: 8px; }
+@media (max-width: 1150px) {
+  .insight-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .insight-columns { grid-template-columns: 1fr; }
+}
+@media (max-width: 700px) {
+  .insight-cards { grid-template-columns: 1fr; }
+  .insight-controls { padding: 10px 12px; }
+  .insight-tracks thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+  .insight-tracks, .insight-tracks tbody, .insight-tracks tr, .insight-tracks td { display: block; width: 100%; }
+  .insight-tracks tr { border: 1px solid var(--border); border-radius: 8px; margin: 0 0 10px; padding: 6px 10px; }
+  .insight-tracks td { border: 0; padding: 4px 0; display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
+  .insight-tracks td::before { content: attr(data-label); color: var(--muted); font-size: 11px; flex: 0 0 38%; }
+}
