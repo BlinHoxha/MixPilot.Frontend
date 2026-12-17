@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import type { SetAlternative, SetHealth } from "@mixpilot/api-client";
+import { expectFocusRing, paintedRingSides } from "./focus-ring";
 
 const setId = "33333333-3333-4333-8333-333333333333";
 const builderUrl = `/builder/${setId}`;
@@ -144,6 +145,29 @@ test("bad and workable transition clicks select the later track and open its sug
   await panelFor(page).getByRole("button", { name: workableName, exact: true }).click();
   await expect(suggestionsFor(page).getByRole("heading", { name: "Suggested alternatives · Position 5", exact: true })).toBeVisible();
   expect(state.suggestionRequests).toEqual([3, 5]);
+});
+
+test("the keyboard focus ring is painted on all four sides of every analysis tab, and not after a click", async ({ page }) => {
+  await mockApi(page);
+  await page.goto(builderUrl);
+  await expect(panelFor(page)).toContainText("/ 100 · Good");
+  const names = ["Set preview", "Energy flow", "BPM analysis", "Key analysis"];
+  const tab = (name: string) => page.getByRole("tab", { name, exact: true });
+  for (const width of [page.viewportSize()!.width, 360]) {
+    await page.setViewportSize({ width, height: 800 });
+    await tab("Set preview").click();
+    expect(await paintedRingSides(page, tab("Set preview"))).toEqual([]);
+    await page.keyboard.press("Shift+Tab");
+    for (const name of names) {
+      await page.keyboard.press("Tab");
+      await expectFocusRing(page, tab(name));
+    }
+    await page.keyboard.press("Enter");
+    await expect(tab("Key analysis")).toHaveAttribute("aria-selected", "true");
+    await expectFocusRing(page, tab("Key analysis"));
+    await page.keyboard.press("Shift+Tab");
+    await expectFocusRing(page, tab("BPM analysis"));
+  }
 });
 
 test("energy targets use bar coordinates, hide during unsaved changes, and stay off other tabs", async ({ page }) => {

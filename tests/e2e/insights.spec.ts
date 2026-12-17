@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
+import { expectFocusRing, paintedRingSides } from "./focus-ring";
 import { incompleteIntegrity, library, mockInsightsApi, model, now, sets } from "./insights-fixtures";
 import type { FixtureTrack, Mock, Options } from "./insights-fixtures";
 
@@ -319,6 +320,23 @@ test.describe("requests, refresh, tabs and paging", () => {
     await page.keyboard.press("ArrowLeft");
     await expect(tab(page, "Overview")).toHaveAttribute("aria-selected", "true");
     await expect(tab(page, "Overview")).toBeFocused();
+  });
+
+  test("the keyboard focus ring is painted on all four sides of each tab, also after repeated arrows, and not after a click", async ({ page }) => {
+    await start(page);
+    await overviewReady(page);
+    for (const width of [page.viewportSize()!.width, 360]) {
+      await page.setViewportSize({ width, height: 800 });
+      // Start each width from outside the tab list: clicking an already focused tab keeps its keyboard ring.
+      await page.getByRole("heading", { name: "Insights", level: 1 }).click();
+      await tab(page, "Overview").click();
+      expect(await paintedRingSides(page, tab(page, "Overview"))).toEqual([]);
+      for (const [key, name] of [["ArrowRight", "Tracks"], ["ArrowRight", "Overview"], ["ArrowLeft", "Tracks"], ["ArrowLeft", "Overview"],
+        ["End", "Tracks"], ["Home", "Overview"]] as const) {
+        await page.keyboard.press(key);
+        await expectFocusRing(page, tab(page, name));
+      }
+    }
   });
 
   test("overview cards and classification rows open the Tracks tab with the matching group", async ({ page }) => {

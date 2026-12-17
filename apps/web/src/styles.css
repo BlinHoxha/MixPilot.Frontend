@@ -859,6 +859,11 @@ dialog .large {
   border-color: #a175ff;
   background: #251e3c;
 }
+
+/* .tabs scrolls sideways on narrow screens and so clips anything outside a tab: the focus ring is drawn inside it. */
+.tabs button:focus-visible {
+  outline-offset: -3px;
+}
 .compact {
   border-top: 0;
   flex-wrap: wrap;
