@@ -25,6 +25,8 @@ import { DeleteSetButton } from "./DeleteSetButton";
 import { SetHealthPanel } from "./SetHealthPanel";
 import { energyCurveLabels } from "./health";
 import { JourneyOptions } from "./JourneyOptions";
+import { AnalysisTabs } from "./AnalysisTabs";
+import type { AnalysisTab } from "./AnalysisTabs";
 import { sameRequirements } from "./journeys";
 import { Artwork, Empty, Failure, Field, Loading } from "../../components/ui";
 import { CurveControls } from "./curve/CurveControls";
@@ -509,7 +511,8 @@ function SetEditor({
   const cache = useQueryClient();
   const write = useSetWrite();
   const [tracks, setTracks] = useState(value.tracks ?? []);
-  const [tab, setTab] = useState("preview");
+  const [tab, setTab] = useState<AnalysisTab>("preview");
+  const tabIdBase = useId();
   const [active, setActive] = useState(0);
   const [history, setHistory] = useState<number>();
   const [search, setSearch] = useState("");
@@ -646,23 +649,7 @@ function SetEditor({
         {healthEnabled && <SetHealthPanel data={healthData} error={health.error} pending={health.isPending}
           retry={() => void health.refetch()} changed={changed} tracks={displayed}
           suggestionsHint={suggestionsHint} alternativesEnabled={alternativesEnabled} suggest={suggest} />}
-        <div className="tabs" role="tablist" aria-label="Set analysis">
-          {[
-            ["preview", "Set preview"],
-            ["energy", "Energy flow"],
-            ["bpm", "BPM analysis"],
-            ["key", "Key analysis"],
-          ].map(([key, label]) => (
-            <button
-              key={key}
-              role="tab"
-              aria-selected={tab === key}
-              onClick={() => setTab(key!)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <AnalysisTabs tab={tab} select={setTab} idBase={tabIdBase} />
         {(history != null ? historical.data?.warnings : value.warnings)?.map(
           (w) => (
             <p key={w} className="notice">
@@ -709,121 +696,123 @@ function SetEditor({
           ? <div className="error" role="alert">{mutationError.message}
             <button disabled={busy} onClick={reload}>Reload latest data</button></div>
           : <Failure error={mutationError} retry={reload} />}
-        {tab === "preview" ? (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Track</th>
-                  <th>BPM</th>
-                  <th>Key</th>
-                  <th>Energy</th>
-                  <th>Compatibility</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {displayed.map((t, i) => (
-                  <tr
-                    key={t.trackId}
-                    className={
-                      selected?.trackId === t.trackId ? "active-row" : ""
-                    }
-                  >
-                    <td>{String(i + 1).padStart(2, "0")}</td>
-                    <td>
-                      <button
-                        className="track-link"
-                        onClick={() => { setActive(i); setSuggesting(undefined); }}
-                      >
-                        <Artwork title={t.title} />
-                        <span>
-                          <strong>{t.title}</strong>
-                          <small>{t.artist}</small>
-                        </span>
-                      </button>
-                    </td>
-                    <td>{t.bpm ?? "—"}</td>
-                    <td>
-                      <span className="key-badge">{t.musicalKey ?? "—"}</span>
-                    </td>
-                    <td>{t.energy ?? "—"}</td>
-                    <td>
-                      {changed && history == null
-                        ? "Pending save"
-                        : t.compatibility == null
-                          ? "—"
-                          : `${Math.round(t.compatibility * 100)}%`}
-                    </td>
-                    <td>
-                      <div className="row-actions">
-                        {alternativesEnabled && <button
-                          aria-label={`Suggest alternatives for ${t.title}`}
-                          title={suggestionsHint || (t.isLocked ? "Unlock this track to get suggestions" : "Suggest alternatives")}
-                          disabled={!!suggestionsHint || !!t.isLocked}
-                          onClick={() => suggest(i)}
-                        ><Sparkles size={14} /></button>}
-                        {history == null && (
-                          <>
-                            <button
-                              aria-label={`Move ${t.title} up`}
-                              disabled={busy || i === 0}
-                              onClick={() => move(i, -1)}
-                            >
-                              <ArrowUp size={14} />
-                            </button>
-                            <button
-                              aria-label={`Move ${t.title} down`}
-                              disabled={busy || i === tracks.length - 1}
-                              onClick={() => move(i, 1)}
-                            >
-                              <ArrowDown size={14} />
-                            </button>
-                            <button
-                              aria-label={`${t.isLocked ? "Unlock" : "Lock"} ${t.title}`}
-                              disabled={busy}
-                              onClick={() =>
-                                setTracks((previous) =>
-                                  previous.map((v, index) =>
-                                    index === i
-                                      ? { ...v, isLocked: !v.isLocked }
-                                      : v,
-                                  ),
-                                )
-                              }
-                            >
-                              {t.isLocked ? (
-                                <LockKeyhole size={14} />
-                              ) : (
-                                <LockKeyholeOpen size={14} />
-                              )}
-                            </button>
-                            <button
-                              aria-label={`Remove ${t.title} from set`}
-                              disabled={busy || tracks.length <= 1}
-                              onClick={() =>
-                                setTracks((previous) =>
-                                  previous.filter((_, index) => index !== i),
-                                )
-                              }
-                            >
-                              <X size={14} />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
+        <div id={`${tabIdBase}-panel`} role="tabpanel" aria-labelledby={`${tabIdBase}-${tab}`}>
+          {tab === "preview" ? (
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Track</th>
+                    <th>BPM</th>
+                    <th>Key</th>
+                    <th>Energy</th>
+                    <th>Compatibility</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <MetadataChart tracks={displayed} kind={tab} health={changed ? undefined : healthData}
-            curve={(history != null ? historical.data?.requirements : value.requirements)?.energyCurve}
-            energyTargets={(history != null ? historical.data?.requirements : value.requirements)?.energyTargets} />
-        )}
+                </thead>
+                <tbody>
+                  {displayed.map((t, i) => (
+                    <tr
+                      key={t.trackId}
+                      className={
+                        selected?.trackId === t.trackId ? "active-row" : ""
+                      }
+                    >
+                      <td>{String(i + 1).padStart(2, "0")}</td>
+                      <td>
+                        <button
+                          className="track-link"
+                          onClick={() => { setActive(i); setSuggesting(undefined); }}
+                        >
+                          <Artwork title={t.title} />
+                          <span>
+                            <strong>{t.title}</strong>
+                            <small>{t.artist}</small>
+                          </span>
+                        </button>
+                      </td>
+                      <td>{t.bpm ?? "—"}</td>
+                      <td>
+                        <span className="key-badge">{t.musicalKey ?? "—"}</span>
+                      </td>
+                      <td>{t.energy ?? "—"}</td>
+                      <td>
+                        {changed && history == null
+                          ? "Pending save"
+                          : t.compatibility == null
+                            ? "—"
+                            : `${Math.round(t.compatibility * 100)}%`}
+                      </td>
+                      <td>
+                        <div className="row-actions">
+                          {alternativesEnabled && <button
+                            aria-label={`Suggest alternatives for ${t.title}`}
+                            title={suggestionsHint || (t.isLocked ? "Unlock this track to get suggestions" : "Suggest alternatives")}
+                            disabled={!!suggestionsHint || !!t.isLocked}
+                            onClick={() => suggest(i)}
+                          ><Sparkles size={14} /></button>}
+                          {history == null && (
+                            <>
+                              <button
+                                aria-label={`Move ${t.title} up`}
+                                disabled={busy || i === 0}
+                                onClick={() => move(i, -1)}
+                              >
+                                <ArrowUp size={14} />
+                              </button>
+                              <button
+                                aria-label={`Move ${t.title} down`}
+                                disabled={busy || i === tracks.length - 1}
+                                onClick={() => move(i, 1)}
+                              >
+                                <ArrowDown size={14} />
+                              </button>
+                              <button
+                                aria-label={`${t.isLocked ? "Unlock" : "Lock"} ${t.title}`}
+                                disabled={busy}
+                                onClick={() =>
+                                  setTracks((previous) =>
+                                    previous.map((v, index) =>
+                                      index === i
+                                        ? { ...v, isLocked: !v.isLocked }
+                                        : v,
+                                    ),
+                                  )
+                                }
+                              >
+                                {t.isLocked ? (
+                                  <LockKeyhole size={14} />
+                                ) : (
+                                  <LockKeyholeOpen size={14} />
+                                )}
+                              </button>
+                              <button
+                                aria-label={`Remove ${t.title} from set`}
+                                disabled={busy || tracks.length <= 1}
+                                onClick={() =>
+                                  setTracks((previous) =>
+                                    previous.filter((_, index) => index !== i),
+                                  )
+                                }
+                              >
+                                <X size={14} />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <MetadataChart tracks={displayed} kind={tab} health={changed ? undefined : healthData}
+              curve={(history != null ? historical.data?.requirements : value.requirements)?.energyCurve}
+              energyTargets={(history != null ? historical.data?.requirements : value.requirements)?.energyTargets} />
+          )}
+        </div>
         {history == null && (
           <div className="add-track">
             <Field label="Add or replace a track">

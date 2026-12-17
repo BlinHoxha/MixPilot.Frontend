@@ -151,22 +151,108 @@ test("the keyboard focus ring is painted on all four sides of every analysis tab
   await mockApi(page);
   await page.goto(builderUrl);
   await expect(panelFor(page)).toContainText("/ 100 · Good");
-  const names = ["Set preview", "Energy flow", "BPM analysis", "Key analysis"];
-  const tab = (name: string) => page.getByRole("tab", { name, exact: true });
   for (const width of [page.viewportSize()!.width, 360]) {
     await page.setViewportSize({ width, height: 800 });
-    await tab("Set preview").click();
-    expect(await paintedRingSides(page, tab("Set preview"))).toEqual([]);
+    await analysisTab(page, "Set preview").click();
+    expect(await paintedRingSides(page, analysisTab(page, "Set preview"))).toEqual([]);
     await page.keyboard.press("Shift+Tab");
-    for (const name of names) {
-      await page.keyboard.press("Tab");
-      await expectFocusRing(page, tab(name));
+    await page.keyboard.press("Tab");
+    await expectFocusRing(page, analysisTab(page, "Set preview"));
+    for (const name of analysisNames.slice(1)) {
+      await page.keyboard.press("ArrowRight");
+      await expectFocusRing(page, analysisTab(page, name));
     }
     await page.keyboard.press("Enter");
-    await expect(tab("Key analysis")).toHaveAttribute("aria-selected", "true");
-    await expectFocusRing(page, tab("Key analysis"));
+    await expect(analysisTab(page, "Key analysis")).toHaveAttribute("aria-selected", "true");
+    await expectFocusRing(page, analysisTab(page, "Key analysis"));
+    await page.keyboard.press("ArrowLeft");
+    await expectFocusRing(page, analysisTab(page, "BPM analysis"));
+  }
+});
+
+const analysisNames = ["Set preview", "Energy flow", "BPM analysis", "Key analysis"];
+const analysisTab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
+
+// Natural visibility only: nothing here scrolls. boundingBox, toBeFocused and toBeInViewport leave every scroll position alone.
+async function expectFullyShown(page: Page, name: string) {
+  const tab = analysisTab(page, name);
+  await expect(tab).toBeFocused();
+  await expect(tab).toHaveAttribute("aria-selected", "true");
+  const box = (await tab.boundingBox())!;
+  const strip = (await page.getByRole("tablist", { name: "Set analysis" }).boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(strip.x - 0.5);
+  expect(box.x + box.width).toBeLessThanOrEqual(strip.x + strip.width + 0.5);
+  await expect(tab).toBeInViewport({ ratio: 0.99 });
+  await expectFocusRing(page, tab);
+}
+
+async function openAnalysisTabs(page: Page, width?: number) {
+  if (width) await page.setViewportSize({ width, height: 800 });
+  await mockApi(page);
+  await page.goto(builderUrl);
+  await expect(panelFor(page)).toContainText("/ 100 · Good");
+}
+
+test.describe("set analysis tabs", () => {
+  test.use({ hasTouch: true });
+
+  for (const width of [1440, 412, 390, 360, 320]) {
+    test(`arrow, Home and End keys select a tab and bring all of it into view at ${width}px`, async ({ page }) => {
+      await openAnalysisTabs(page, width);
+      await analysisTab(page, "Set preview").click();
+      const before = await page.evaluate(() => window.scrollY);
+      for (const [key, name] of [["End", "Key analysis"], ["ArrowRight", "Set preview"], ["ArrowLeft", "Key analysis"],
+        ["ArrowLeft", "BPM analysis"], ["ArrowLeft", "Energy flow"], ["ArrowRight", "BPM analysis"], ["ArrowRight", "Key analysis"],
+        ["Home", "Set preview"]] as const) {
+        await page.keyboard.press(key);
+        await expectFullyShown(page, name);
+      }
+      expect(await page.evaluate(() => window.scrollY)).toBe(before);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test("the tab list is one tab stop and Tab returns to the selected tab, in view", async ({ page }) => {
+    await openAnalysisTabs(page, 1440);
+    await analysisTab(page, "Set preview").click();
+    await page.keyboard.press("End");
     await page.keyboard.press("Shift+Tab");
-    await expectFocusRing(page, tab("BPM analysis"));
+    await expect(page.locator('[role="tab"]:focus')).toHaveCount(0);
+    // The selected tab does not fit once the screen narrows; returning with Tab has to bring it in.
+    await page.setViewportSize({ width: 320, height: 800 });
+    await page.keyboard.press("Tab");
+    await expectFullyShown(page, "Key analysis");
+    await page.keyboard.press("Tab");
+    await expect(page.locator('[role="tab"]:focus')).toHaveCount(0);
+  });
+
+  test("exposes one labelled panel and a single tabbable tab", async ({ page }) => {
+    await openAnalysisTabs(page);
+    for (const name of analysisNames) {
+      await analysisTab(page, name).click();
+      const panel = page.getByRole("tabpanel", { name, exact: true });
+      await expect(panel).toBeVisible();
+      for (const other of analysisNames) {
+        await expect(analysisTab(page, other)).toHaveAttribute("aria-controls", (await panel.getAttribute("id"))!);
+        await expect(analysisTab(page, other)).toHaveAttribute("tabindex", other === name ? "0" : "-1");
+      }
+    }
+  });
+
+  for (const pointer of ["mouse", "touch"] as const) {
+    test(`a ${pointer} press on a partly visible tab selects it without moving the strip first`, async ({ page }) => {
+      await openAnalysisTabs(page, 320);
+      const tab = analysisTab(page, "Key analysis");
+      await analysisTab(page, "Set preview").click();
+      const strip = (await page.getByRole("tablist", { name: "Set analysis" }).boundingBox())!;
+      const box = (await tab.boundingBox())!;
+      expect(box.x + box.width).toBeGreaterThan(strip.x + strip.width);
+      const x = (box.x + strip.x + strip.width) / 2, y = box.y + box.height / 2;
+      if (pointer === "mouse") await page.mouse.click(x, y);
+      else await page.touchscreen.tap(x, y);
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      expect((await tab.boundingBox())!.x).toBe(box.x);
+    });
   }
 });
 
