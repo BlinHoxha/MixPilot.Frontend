@@ -2,6 +2,13 @@ import { expect, test } from "@playwright/test";
 import { baseline, button, curveApi, custom, editor, loadPeak, manager, peak, point, profileId, setId, source } from "./curve-fixtures";
 import type { Page } from "@playwright/test";
 
+// Answers the one native confirm that `action` opens. The listener is armed before the action and the answer is awaited with it,
+// so a confirm that arrives late can never be handled by a leftover one-shot listener from an earlier step.
+async function answerConfirm(page: Page, answer: "accept" | "dismiss", action: () => Promise<unknown>) {
+  const handled = page.waitForEvent("dialog").then(async (dialog) => { expect(dialog.type()).toBe("confirm"); await dialog[answer](); });
+  await Promise.all([handled, action()]);
+}
+
 test("numeric cells keep typing drafts and commit precise, bounded values", async ({ page }, testInfo) => {
   if (testInfo.project.name === "mobile-web") await page.setViewportSize({ width: 360, height: 800 });
   const state = await curveApi(page);
@@ -117,28 +124,25 @@ test("presets, reset, source switching and navigation protect unsaved changes", 
   await page.getByRole("combobox", { name: "Starting preset", exact: true }).selectOption("peakAndCooldown");
   await button(page, "Start from preset").click();
   await expect(point(page, 2)).toHaveAttribute("aria-valuetext", "Point 2: position 70%, energy 9");
-  page.once("dialog", (dialog) => dialog.dismiss()); await source(page).selectOption("preset");
+  await answerConfirm(page, "dismiss", () => source(page).selectOption("preset"));
   await expect(source(page)).toHaveValue("custom");
-  page.once("dialog", (dialog) => dialog.dismiss()); await button(page, "Reset curve").click();
+  await answerConfirm(page, "dismiss", () => button(page, "Reset curve").click());
   await expect(editor(page).getByRole("slider")).toHaveCount(3);
-  page.once("dialog", (dialog) => dialog.accept()); await button(page, "Reset curve").click();
+  await answerConfirm(page, "accept", () => button(page, "Reset curve").click());
   await expect(editor(page).getByRole("slider")).toHaveCount(2);
   await page.getByRole("spinbutton", { name: "Point 1 energy", exact: true }).fill("5");
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "My Library", exact: true }).click();
+  await answerConfirm(page, "dismiss", () => page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "My Library", exact: true }).click());
   await expect(page).toHaveURL("/builder");
-  page.once("dialog", (dialog) => dialog.accept()); await source(page).selectOption("profile");
+  await answerConfirm(page, "accept", () => source(page).selectOption("profile"));
   await expect(source(page)).toHaveValue("profile");
   await manager(page).getByRole("button", { name: "Club peak", exact: true }).click();
   await expect(point(page, 2)).toHaveAttribute("aria-valuenow", "9");
   await page.getByRole("spinbutton", { name: "Point 2 energy", exact: true }).fill("8");
-  page.once("dialog", (dialog) => dialog.dismiss());
-  await manager(page).getByRole("button", { name: "Warm opening", exact: true }).click();
+  await answerConfirm(page, "dismiss", () => manager(page).getByRole("button", { name: "Warm opening", exact: true }).click());
   await expect(point(page, 2)).toHaveAttribute("aria-valuenow", "8");
   await source(page).selectOption("custom"); // Keeps edits when explicitly using them as a custom curve.
   await expect(point(page, 2)).toHaveAttribute("aria-valuenow", "8");
-  page.once("dialog", (dialog) => dialog.accept());
-  await page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "My Library", exact: true }).click();
+  await answerConfirm(page, "accept", () => page.getByRole("navigation", { name: "Main navigation", exact: true }).getByRole("link", { name: "My Library", exact: true }).click());
   await expect(page).toHaveURL("/library");
 });
 
@@ -206,7 +210,7 @@ test("switching sources uses only the current source and restores unchanged pres
   await compare();
   await custom(page); await page.getByRole("spinbutton", { name: "Point 1 energy", exact: true }).fill("5");
   await compare();
-  page.once("dialog", (dialog) => dialog.accept()); await source(page).selectOption("preset");
+  await answerConfirm(page, "accept", () => source(page).selectOption("preset"));
   await compare(); await loadPeak(page); await compare();
   await source(page).selectOption("custom"); await compare();
   await source(page).selectOption("preset"); await compare();
@@ -225,7 +229,7 @@ test("saving track edits preserves the unsaved custom curve and its discard guar
   await expect(button(page, "Save changes")).toBeDisabled();
   await expect(source(page)).toHaveValue("custom");
   await expect(point(page, 1)).toHaveAttribute("aria-valuenow", "7");
-  page.once("dialog", (dialog) => dialog.dismiss()); await source(page).selectOption("preset");
+  await answerConfirm(page, "dismiss", () => source(page).selectOption("preset"));
   await expect(source(page)).toHaveValue("custom");
 });
 
