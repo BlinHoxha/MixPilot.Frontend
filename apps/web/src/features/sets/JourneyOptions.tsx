@@ -1,4 +1,5 @@
-import { duration } from "@mixpilot/shared";
+import { duration, rediscovery } from "@mixpilot/shared";
+import { RediscoveryOutcome } from "./RediscoveryOutcome";
 import { energySparkline, visibleJourneys } from "./journeys";
 import type { Journey } from "./journeys";
 
@@ -15,6 +16,7 @@ export function JourneyOptions({ drafts, stale, busy, saving, save }: {
   return <section className="journey-options" aria-label="Journey options" aria-live="polite">
     <h2>Journey options</h2>
     <p className="muted caption">Planning scores from metadata. Saving uses your current library.</p>
+    {drafts.some((draft) => draft.rediscovery) && <p className="muted caption">Saving recalculates with your current library and saved sets, so the result can differ from this preview.</p>}
     {stale && <p role="status">Requirements changed — compare again</p>}
     {visible.hiddenText && <p>{visible.hiddenText}</p>}
     <div className="journey-grid">
@@ -32,6 +34,7 @@ export function JourneyOptions({ drafts, stale, busy, saving, save }: {
           <svg viewBox="0 0 200 48" role="img" aria-label={sparkline.label} className="journey-energy">
             {sparkline.segments.map((points, index) => <polyline key={index} points={points} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />)}
           </svg>
+          <RediscoveryOutcome outcome={rediscovery.outcomeOf(draft.rediscovery)} />
           {first && <p>Opens with {first.artist} — {first.title}</p>}
           {last && <p>Closes with {last.artist} — {last.title}</p>}
           {!!(draft.notes?.length || draft.warnings?.length) && <ul>
@@ -41,6 +44,7 @@ export function JourneyOptions({ drafts, stale, busy, saving, save }: {
             <summary>Show {tracks.length} tracks</summary>
             <ol>{tracks.map((track, index) => <li key={`${track.trackId}:${index}`}>
               {track.artist} — {track.title} · {duration(track.durationSeconds)} · Energy {track.energy ?? "—"}
+              {rediscovery.categoryLabel(track.rediscovery) && <> · Rediscovery: {rediscovery.categoryLabel(track.rediscovery)}</>}
             </li>)}</ol>
           </details>
           <button className="primary" disabled={busy || stale || !draft.variant} onClick={() => save(draft.variant!)}>

@@ -3,6 +3,7 @@ export * from "./curve";
 export * from "./setNaming";
 export * as live from "./live";
 export * as insights from "./insights";
+export * as rediscovery from "./rediscovery";
 export type { LiveSession, TrackRef } from "./live";
 
 export function duration(seconds: number | null | undefined) {

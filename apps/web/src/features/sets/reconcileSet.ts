@@ -1,4 +1,5 @@
 import type { DjSet, SetRequirements } from "@mixpilot/api-client";
+import { rediscovery } from "@mixpilot/shared";
 
 export type SetSource = "external" | "reload" | "save" | "regenerate" | "approve";
 
@@ -28,7 +29,8 @@ export function requirementsChanged(current: SetRequirements, saved?: SetRequire
   return !!saved && (fields.some((key) => (current[key] ?? null) !== (saved[key] ?? null))
     || JSON.stringify([...(current.excludedTrackIds ?? [])].sort()) !== JSON.stringify([...(saved.excludedTrackIds ?? [])].sort())
     || JSON.stringify(current.energyTargets ?? null) !== JSON.stringify(saved.energyTargets ?? null)
-    || (current.energyProfileId ?? null) !== (saved.energyProfileId ?? null));
+    || (current.energyProfileId ?? null) !== (saved.energyProfileId ?? null)
+    || !rediscovery.sameMember(current.rediscovery, saved.rediscovery));
 }
 
 // Never apply a rename response's tracks, version, status or timestamps to a cache entry.

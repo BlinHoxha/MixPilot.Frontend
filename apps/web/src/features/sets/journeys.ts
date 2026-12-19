@@ -1,4 +1,5 @@
 import type { SetRequirements, components } from "@mixpilot/api-client";
+import { rediscovery } from "@mixpilot/shared";
 
 export type Journey = components["schemas"]["SetJourneyResponse"];
 
@@ -12,6 +13,7 @@ export function sameRequirements(a: SetRequirements, b: SetRequirements): boolea
   return a.durationSeconds === b.durationSeconds && a.minBpm === b.minBpm && a.maxBpm === b.maxBpm
     && a.genre === b.genre && a.mood === b.mood && a.hasVocals === b.hasVocals
     && a.territory === b.territory && a.energyCurve === b.energyCurve && a.mode === b.mode
+    && rediscovery.sameMember(a.rediscovery, b.rediscovery)
     && JSON.stringify([...a.excludedTrackIds].sort()) === JSON.stringify([...b.excludedTrackIds].sort());
 }
 

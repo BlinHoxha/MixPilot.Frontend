@@ -1572,3 +1572,21 @@ footer {
   .insight-tracks td { border: 0; padding: 4px 0; display: flex; gap: 10px; justify-content: space-between; flex-wrap: wrap; }
   .insight-tracks td::before { content: attr(data-label); color: var(--muted); font-size: 11px; flex: 0 0 38%; }
 }
+
+/* Rediscovery (MP-FE-017) */
+.rediscovery-controls { grid-column: 1 / -1; border-top: 1px solid var(--border); margin-top: 12px; padding-top: 12px; min-width: 0; }
+.rediscovery-switch { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+.rediscovery-switch input, .rediscovery-option input { width: auto; }
+.rediscovery-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 10px 0; align-items: start; }
+.rediscovery-controls fieldset { border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; margin: 0; min-width: 0; }
+.rediscovery-controls legend { font-size: 11px; color: var(--muted); padding: 0 6px; }
+.rediscovery-option { display: flex; align-items: center; gap: 8px; font-size: 13px; padding: 4px 0; }
+.rediscovery-thresholds { margin: 8px 0; font-size: 12px; }
+.rediscovery-thresholds > summary { cursor: pointer; font-size: 13px; font-weight: 700; }
+.rediscovery-thresholds label { display: grid; gap: 4px; color: var(--muted); margin-top: 10px; }
+.rediscovery-error { color: #ffb4c4; font-size: 12px; margin: 4px 0 0; }
+.rediscovery-outcome { border: 1px solid var(--border); border-left-width: 4px; border-radius: 8px; padding: 8px 12px; margin: 10px 0; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.rediscovery-outcome.applied { border-left-color: #4de0cc; }
+.rediscovery-outcome.not-applied { border-left-color: #d8b45f; }
+.rediscovery-outcome p { margin: 4px 0 0; }
+.rediscovery-badge { display: block; color: #4de0cc; font-size: 11px; }

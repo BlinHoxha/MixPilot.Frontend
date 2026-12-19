@@ -31,6 +31,9 @@ export type InsightScope = Schema["LibraryInsightScope"];
 export type InsightTrackStatus = Schema["InsightTrackStatus"];
 export type InsightTrackStatusFilter = Schema["InsightTrackStatusFilter"];
 export type InsightTrackSort = Schema["InsightTrackSort"];
+export type RediscoveryRequest = Schema["RediscoveryRequest"];
+export type RediscoveryResponse = Schema["RediscoveryResponse"];
+export type RediscoveryCategory = Schema["RediscoveryCategoryType"];
 /** Parameters shared by both insight endpoints; `from` and `to` are ISO 8601 instants with Z or an offset. */
 export type InsightQuery = {
   from?: string;

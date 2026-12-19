@@ -49,3 +49,13 @@ it("breaks the sparkline at missing metadata and handles empty drafts", () => {
   expect(energySparkline([{}])).toEqual({ label: "Energy unknown", segments: [] });
   expect(energySparkline([])).toEqual({ label: "Energy unavailable", segments: [] });
 });
+
+it("treats a Rediscovery change as changed requirements, but not category order or an absent member", () => {
+  const member = { categories: ["neverUsed" as const, "forgotten" as const], scope: "eligible" as const, forgottenDays: 90, recentImportDays: 30 };
+  expect(sameRequirements(requirements, { ...requirements, rediscovery: null })).toBe(true);
+  expect(sameRequirements(requirements, { ...requirements, rediscovery: member })).toBe(false);
+  expect(sameRequirements({ ...requirements, rediscovery: member }, requirements)).toBe(false);
+  expect(sameRequirements({ ...requirements, rediscovery: member }, { ...requirements, rediscovery: { ...member, categories: ["forgotten", "neverUsed"] } })).toBe(true);
+  for (const change of [{ categories: ["neverUsed" as const] }, { scope: "approved" as const }, { forgottenDays: 120 }, { recentImportDays: 14 }])
+    expect(sameRequirements({ ...requirements, rediscovery: member }, { ...requirements, rediscovery: { ...member, ...change } })).toBe(false);
+});

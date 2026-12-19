@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { ApiError } from "@mixpilot/api-client";
 import type { DjSet, SetHealth, components } from "@mixpilot/api-client";
-import { duration, generationName, setInput, setNameError } from "@mixpilot/shared";
+import { duration, generationName, rediscovery, setInput, setNameError } from "@mixpilot/shared";
 import { useSession } from "../../core/session";
 import { SetExplanation } from "./SetExplanation";
 import { PromptPreview } from "./PromptPreview";
@@ -32,6 +32,8 @@ import { Artwork, Empty, Failure, Field, Loading } from "../../components/ui";
 import { CurveControls } from "./curve/CurveControls";
 import { useCurveSource } from "./curve/useCurveSource";
 import { RenameSet } from "./RenameSet";
+import { RediscoveryControls } from "./RediscoveryControls";
+import { RediscoveryBadge, RediscoveryNoExplanation, RediscoveryOutcome } from "./RediscoveryOutcome";
 import { reconcileSet, requirementsChanged } from "./reconcileSet";
 import type { SetSource } from "./reconcileSet";
 import { useSetWrite } from "./useSetWrite";
@@ -84,6 +86,11 @@ export function SetBuilderPage() {
   const profilesEnabled = !!capabilities.data?.enabledFeatures?.includes("energyProfiles");
   // Query data retains the last successful response even when a refetch fails.
   const namingEnabled = !!capabilities.data?.enabledFeatures?.includes("setNaming");
+  // Rediscovery (MP-FE-017): off by default, shown and sent only when the API advertises it. The request member is omitted when off.
+  const rediscoveryEnabled = !!capabilities.data?.enabledFeatures?.includes("rediscovery");
+  const [rediscoveryPref, setRediscoveryPref] = useState<rediscovery.Preference>(rediscovery.defaultPreference());
+  const rediscoveryInvalid = rediscoveryEnabled && rediscovery.hasErrors(rediscovery.validate(rediscoveryPref));
+  const rediscoveryMember = rediscoveryEnabled ? rediscovery.toMember(rediscoveryPref) : undefined;
   // The router still holds the previous blocker when the job hook navigates, so the target goes in a ref first.
   const job = useGenerationJob((setId) => { navigationTarget.current = `/builder/${setId}`; });
   const result = useQuery({
@@ -116,6 +123,7 @@ export function SetBuilderPage() {
         territory: r.territory,
         energyCurve: r.energyCurve ?? "gradualBuild",
       }));
+      setRediscoveryPref(rediscovery.fromMember(r.rediscovery));
     }
   };
   const lastIncoming = useRef<DjSet | undefined>(undefined);
@@ -169,6 +177,7 @@ export function SetBuilderPage() {
     energyCurve: form.energyCurve,
     mode: "planning",
     excludedTrackIds: [],
+    ...(rediscoveryMember ? { rediscovery: rediscoveryMember } : {}),
     ...curve.fields,
   };
   const validatedInput = (validateName = true) => {
@@ -180,6 +189,7 @@ export function SetBuilderPage() {
       return;
     }
     if (curve.error) { setValidation(curve.error); return; }
+    if (rediscoveryInvalid) { setValidation(rediscovery.text.invalid); return; }
     setValidation("");
     const v = parsed.data;
     const requirements: Requirements = {
@@ -193,12 +203,15 @@ export function SetBuilderPage() {
       energyCurve: v.energyCurve,
       mode: "planning",
       excludedTrackIds: [],
+      ...(rediscoveryMember ? { rediscovery: rediscoveryMember } : {}),
       ...curve.fields,
     };
     return { ...(namingEnabled ? generationName(validateName ? form.name : "", true) : { name: v.name }), requirements };
   };
+  // Without the capability the member is never sent, so a stored preference must not count as a change either.
+  const savedRequirements = rediscoveryEnabled || !editorSet?.requirements ? editorSet?.requirements : rediscovery.withoutMember(editorSet.requirements);
   const unsaved = editorDirty || curve.dirty || requirementsChanged(curve.source === "profile"
-    ? { ...requirements, energyProfileId: undefined, energyTargets: curve.points } : requirements, editorSet?.requirements);
+    ? { ...requirements, energyProfileId: undefined, energyTargets: curve.points } : requirements, savedRequirements);
   editorView.current = { set: editorSet, unsaved, id };
   const busy = preview.isPending || generate.isPending || job.isActive || curve.pending || write.busy;
   useEffect(() => {
@@ -274,6 +287,8 @@ export function SetBuilderPage() {
       void cache.invalidateQueries({ queryKey: [identity, "energy-profiles"] });
     }
   }, [profileError, curve.source, curve.profile, curve.clearProfile, cache, identity]);
+  const outcomeNow = rediscovery.outcomeOf(editorSet?.rediscovery);
+  const announcement = outcomeNow ? `${outcomeNow.applied ? "Rediscovery applied" : "Rediscovery not applied"}. ${outcomeNow.message}` : "";
   const noEligibleTracks = submissionKind === "job" ? job.noEligibleTracks
     : submissionError instanceof ApiError && submissionError.status === 422 && submissionError.code === "no_eligible_tracks";
   return (
@@ -418,7 +433,9 @@ export function SetBuilderPage() {
         {journeysEnabled && <button type="button" className="compare-journeys" disabled={busy} onClick={compare}>
           {preview.isPending ? "Comparing…" : "Compare 3 journeys"}
         </button>}
+        {rediscoveryEnabled && <RediscoveryControls value={rediscoveryPref} onChange={setRediscoveryPref} disabled={busy} />}
       </form>
+      <div className="sr-only" aria-live="polite" aria-atomic="true">{announcement}</div>
       <CurveControls curve={curve} customEnabled={customEnabled} profilesEnabled={profilesEnabled} busy={busy}
         presetChanged={(energyCurve) => setForm((current) => ({ ...current, energyCurve }))} />
       <p className="muted caption">
@@ -433,7 +450,7 @@ export function SetBuilderPage() {
       <Failure error={generate.error} />
       <Failure error={preview.error} />
       <Failure error={job.error} />
-      {eligibilityEnabled && noEligibleTracks && submitted && <EligibilityPanel requirements={submitted}
+      {eligibilityEnabled && noEligibleTracks && submitted && <EligibilityPanel requirements={rediscovery.withoutMember(submitted)}
         profileUnavailable={() => {
           if (curve.profile?.id === submitted.energyProfileId) {
             curve.clearProfile(); void cache.invalidateQueries({ queryKey: [identity, "energy-profiles"] });
@@ -467,6 +484,7 @@ export function SetBuilderPage() {
           requirements={requirements}
           generating={busy}
           curveError={curve.error}
+          rediscoveryInvalid={rediscoveryInvalid}
           dirtyChanged={dirtyChanged}
           curveSaved={curve.acceptDraft}
           acceptSet={adopt}
@@ -490,6 +508,7 @@ function SetEditor({
   requirements,
   generating,
   curveError,
+  rediscoveryInvalid,
   dirtyChanged,
   curveSaved,
   acceptSet,
@@ -500,6 +519,7 @@ function SetEditor({
   requirements: Requirements;
   generating: boolean;
   curveError: string;
+  rediscoveryInvalid: boolean;
   dirtyChanged: (dirty: boolean) => void;
   curveSaved: () => void;
   acceptSet: (set: DjSet, source?: SetSource) => void;
@@ -588,6 +608,9 @@ function SetEditor({
   const busy = save.isPending || regenerate.isPending || exporting || generating || write.busy;
   const mutationError = save.error || regenerate.error;
   const displayed = history != null ? (historical.data?.tracks ?? []) : tracks;
+  // The version on screen: its own outcome and stored preference only. A manually edited version has the preference but no outcome.
+  const shown = history != null ? historical.data : value;
+  const shownOutcome = rediscovery.outcomeOf(shown?.rediscovery);
   const selected = displayed[active] ?? displayed[0];
   const suggestionsHint = history != null ? "View the latest version to get suggestions"
     : changed ? "Save or discard changes to get suggestions"
@@ -649,6 +672,8 @@ function SetEditor({
         {healthEnabled && <SetHealthPanel data={healthData} error={health.error} pending={health.isPending}
           retry={() => void health.refetch()} changed={changed} tracks={displayed}
           suggestionsHint={suggestionsHint} alternativesEnabled={alternativesEnabled} suggest={suggest} />}
+        {shownOutcome ? <RediscoveryOutcome outcome={shownOutcome} />
+          : shown?.requirements?.rediscovery ? <RediscoveryNoExplanation /> : null}
         <AnalysisTabs tab={tab} select={setTab} idBase={tabIdBase} />
         {(history != null ? historical.data?.warnings : value.warnings)?.map(
           (w) => (
@@ -670,6 +695,7 @@ function SetEditor({
               disabled={
                 changed ||
                 !!curveError ||
+                rediscoveryInvalid ||
                 busy ||
                 !setInput.safeParse({
                   name: value.name,
@@ -729,6 +755,7 @@ function SetEditor({
                           <span>
                             <strong>{t.title}</strong>
                             <small>{t.artist}</small>
+                            <RediscoveryBadge category={t.rediscovery} />
                           </span>
                         </button>
                       </td>

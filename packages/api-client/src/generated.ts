@@ -1047,6 +1047,34 @@ export interface components {
             data?: components["schemas"]["ProfileResponse"];
             error?: string | null;
         };
+        /** @enum {string} */
+        RediscoveryCategoryType: "neverUsed" | "recentlyImported" | "forgotten" | "underused";
+        /** @enum {string} */
+        RediscoveryReasonType: "unreadableHistory" | "noMatchingTracks" | "constraintsPreventIt" | "healthProtection";
+        RediscoveryRequest: {
+            categories: components["schemas"]["RediscoveryCategoryType"][];
+            scope?: components["schemas"]["LibraryInsightScope"];
+            /** Format: int32 */
+            forgottenDays?: number;
+            /** Format: int32 */
+            recentImportDays?: number;
+        };
+        RediscoveryResponse: {
+            status?: components["schemas"]["RediscoveryStatusType"];
+            reason?: components["schemas"]["RediscoveryReasonType"];
+            basis?: string;
+            message?: string;
+            /** Format: int32 */
+            matchingEligibleTracks?: number;
+            /** Format: int32 */
+            selectedTracks?: number;
+            /** Format: int32 */
+            healthScore?: number | null;
+            /** Format: int32 */
+            ordinaryHealthScore?: number | null;
+        };
+        /** @enum {string} */
+        RediscoveryStatusType: "applied" | "notApplied";
         RegenerateSetRequest: {
             /** Format: int32 */
             expectedRevision?: number;
@@ -1357,6 +1385,7 @@ export interface components {
             /** Format: double */
             overlapWithBest?: number;
             notes?: string[];
+            rediscovery?: components["schemas"]["RediscoveryResponse"];
         };
         SetJourneysResponse: {
             drafts?: components["schemas"]["SetJourneyResponse"][];
@@ -1380,6 +1409,7 @@ export interface components {
             energyTargets?: components["schemas"]["EnergyPointRequest"][] | null;
             /** Format: uuid */
             energyProfileId?: string | null;
+            rediscovery?: components["schemas"]["RediscoveryRequest"];
             mode?: components["schemas"]["PlanningMode"];
             territory: string;
             excludedTrackIds: string[];
@@ -1403,6 +1433,7 @@ export interface components {
             /** Format: int32 */
             approvedVersion?: number | null;
             origin?: components["schemas"]["VersionOriginResponse"];
+            rediscovery?: components["schemas"]["RediscoveryResponse"];
         };
         SetResponseCommonResult: {
             succeeded?: boolean;
@@ -1456,6 +1487,7 @@ export interface components {
             compatibility?: number;
             reasons?: string[];
             rights?: components["schemas"]["RightsResponse"];
+            rediscovery?: components["schemas"]["RediscoveryCategoryType"];
         };
         SetVersionResponse: {
             /** Format: int32 */
