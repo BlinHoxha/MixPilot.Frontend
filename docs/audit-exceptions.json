@@ -1,0 +1,20 @@
+[
+  {
+    "id": "GHSA-g3hv-75wg-m249",
+    "package": "minimatch",
+    "version": "10.2.6",
+    "severity": "moderate",
+    "class": "tooling",
+    "reason": "Glob-expansion denial of service in the lint toolchain (ESLint). The fix is the major line 11 while ESLint requires 10; the lint tool only reads this repository's own glob patterns, so no untrusted input reaches it. Not blocking under the audit policy; revisit with the next ESLint upgrade.",
+    "expires": "2027-03-31"
+  },
+  {
+    "id": "GHSA-c859-jr93-m5j4",
+    "package": "minimatch",
+    "version": "10.2.6",
+    "severity": "moderate",
+    "class": "tooling",
+    "reason": "minimatch.escape() can match more or less than the literal input; the lint toolchain does not call it with untrusted input. The fix is the major line 11 while ESLint requires 10. Not blocking under the audit policy; revisit with the next ESLint upgrade.",
+    "expires": "2027-03-31"
+  }
+]

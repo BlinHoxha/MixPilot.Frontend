@@ -18,7 +18,8 @@
     "contracts:generate": "node scripts/contracts.mjs",
     "contracts:check": "node scripts/contracts.mjs --check",
     "check": "pnpm contracts:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
-    "format": "prettier --write . --ignore-unknown"
+    "format": "prettier --write . --ignore-unknown",
+    "audit:policy": "node scripts/audit-policy.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -29,7 +30,7 @@
     "openapi-typescript": "^7.10.1",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.57.0",
-    "vitest": "^4.0.18",
+    "vitest": "^4.1.12",
     "prettier": "^3.8.1"
   }
 }

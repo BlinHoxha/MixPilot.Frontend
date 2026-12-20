@@ -81,6 +81,10 @@ Unset `MIXPILOT_OPENAPI` when the backend checkout is unavailable. CI checks gen
 
 Browser tests intercept the API using test-only fixtures. They verify frontend workflows and responsive behavior, not a live PostgreSQL/API deployment. Unit tests cover transport, auth failures, conflict/field-error handling, cancellation, 204 deletes and input validation. Native export validates bundling, not device behavior.
 
+## Dependency audit policy
+
+`pnpm audit:policy` (also a CI step) reads `pnpm audit --json` for the whole workspace and for the production graph and classifies each finding: **web** (shipped web runtime: `apps/web`, `packages/shared`, `packages/api-client`), **tooling** (lint, test and build tools, development servers) or **mobile** (reached only through `apps/mobile`, the mobile preview, which is not part of the local v0.1 distribution). A high or critical finding in the web class and a critical finding in the tooling class fail the job unless `docs/audit-exceptions.json` holds a reviewed, unexpired exception for that advisory id, package and version; every other finding, including the mobile ones, is printed and never hidden. An audit that cannot be read fails closed. Advisories are never muted in the package manager settings. For a hosted beta the full high and critical graph, mobile included, becomes blocking.
+
 ## Mobile development
 
 Run `pnpm mobile` or `scripts/Run.ps1 mobile`. Android emulator API default: `http://10.0.2.2:5290`. Physical devices need your PC's reachable LAN address in `EXPO_PUBLIC_API_URL`, a suitable backend listener and local firewall configuration. The default localhost-bound API cannot be reached from a physical device. This project has not changed firewall settings. Use an SDK-compatible Expo development environment; iOS native builds require a Mac or a configured build service.
