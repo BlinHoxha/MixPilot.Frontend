@@ -47,6 +47,45 @@ Mobile production sign-in, native secure credential storage, mobile editing/quic
 
 Web OIDC requires your real authority, public client ID, scope/resource, backend audience and registered redirect `http://localhost:5173/auth/callback` (HTTPS on deployment). Account-provider login and renewal have not been verified against a live provider. Access tokens are not persisted; reloading requires sign-in again. Do not place secrets in `VITE_*` or `EXPO_PUBLIC_*` variables. AI provider credentials remain exclusively in the backend.
 
+## Web sign-in configuration
+
+Set `VITE_DEV_IDENTITY=false` for the OIDC shell. `VITE_OIDC_AUTHORITY` (for example `https://tenant.example.invalid`) and
+`VITE_OIDC_CLIENT_ID` (public client, for example `mixpilot-web`) enable sign-in. A missing or blank value keeps the
+not-configured screen; invalid configuration shows a fixed misconfiguration message and starts no redirect.
+Authority must use HTTPS; HTTP is accepted only for `localhost` or `127.0.0.1`. Client secrets are never supported.
+
+- `VITE_OIDC_SCOPE`: default `openid profile`. Include the provider's API scopes as needed and `offline_access` for refresh tokens.
+- `VITE_OIDC_RESOURCE`: optional resource identifier, such as `api://example.invalid/api`.
+- `VITE_OIDC_AUDIENCE`: optional authorize `audience`, such as the Auth0-style `https://api.example.invalid`.
+- `VITE_OIDC_GOOGLE_PARAMS`: optional URL-encoded authorize parameters; enables **Continue with Google**. Examples:
+  `connection=google-oauth2` or `domain_hint=google.com`. The provider decides their meaning; the app has no provider-specific branching.
+  At most 8 total extra parameters, lowercase names up to 64 characters and values up to 256 characters are accepted.
+  Reserved protocol parameters (`client_id`, `redirect_uri`, `response_type`, `scope`, `state`, `nonce`, `code_challenge*`, etc.) are rejected.
+
+An Entra-style scope example is `openid profile offline_access api://example.invalid/api/access`.
+These are placeholders and configuration examples, not provider registrations. Register the exact callback
+`<origin>/auth/callback`, post-logout URL `<origin>/` and allowed web origin with the provider. Allow the frontend origin
+in backend `Cors:AllowedOrigins` and ensure the backend's authority/audience and required claims match its token validation.
+The original local path and query travel only in OIDC transaction state; after callback they are revalidated, with `/library`
+as the fallback. Callback errors show fixed messages and remove callback parameters from the URL.
+
+Access, refresh and ID tokens and the user object remain only in memory. Only temporary PKCE transaction state is in
+`sessionStorage`, removed on every callback outcome. Reloading starts signed out. Renewal uses a refresh token only when
+`offline_access` is configured and the provider issues one; enable refresh-token rotation on that provider. There is no silent
+iframe or third-party-cookie fallback. Without a refresh token, sign in again after expiry. A renewal failure, expiry or 401
+ends the local session and displays **Your session expired. Sign in again.** API calls cannot send expired tokens.
+User sign-out clears the local user and query cache first, then uses the advertised `end_session_endpoint` with the in-memory
+ID token hint and app origin; without that endpoint sign-out stays local. Expiry and 401 never redirect to provider logout.
+
+Live-provider compatibility, renewal against a real provider, and the claims the API requires are all **unverified**.
+No hosted provider, tenant or production claim mapping is selected or tested by this shell work.
+
+Mock-provider browser tests use port **5174** (`identity`: existing identity regression plus `auth-shell.spec.ts`) and
+**5175** (`identity-google`: Google entry and failing refresh). Desktop/mobile-web regression remains on **5173** and skips
+both identity specs. Check all three ports are free before starting; never reuse another session's server. Run with `CI=1`
+to disable server reuse, at most four workers. Repeat both identity projects five times before review, then the existing
+desktop/mobile-web suite. These tests do not establish real-provider compatibility.
+
 ## Workspace
 
 ```text
